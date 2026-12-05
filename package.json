@@ -5,6 +5,8 @@
   "engines": { "node": ">=18" },
   "scripts": {
     "start": "node src/app/server.js",
+    "start:blog": "node src/app/blog/server.js",
+    "migrate:blog-comments": "node src/app/blog/migrate-comments.js",
     "test": "node --test test/*.test.js"
   },
   "dependencies": {

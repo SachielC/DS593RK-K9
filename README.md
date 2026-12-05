@@ -75,6 +75,8 @@ The project consists of **5 parts**, divided into two stages: offline ownership 
 
 **Output:** An integrated system that makes Allow/Deny decisions using automatically inferred ownership relationships.
 
+The existing Conduit blog API can run with DOG enforcement through `npm run start:blog`. See the [blog integration guide](src/app/blog/README.md) for configuration, legacy comment migration, and acceptance tests.
+
 ## Part 5 — Evaluation
 
 **Goal:** Evaluate the correctness, overhead, and practical benefits of DOG-enhanced RuleKeeper.

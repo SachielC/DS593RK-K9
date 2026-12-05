@@ -34,11 +34,14 @@ function assertFields(fields, model, action) {
  * Route protected writes through this service. Use models whose hooks do not
  * re-enter request authorization or perform non-transactional side effects.
  * Related ownership documents are read from the transaction snapshot.
- * Existing and proposed document fields are evaluated in full.
+ * Existing and proposed document fields are evaluated in full. Single-record
+ * updates and deletes accept an optional trusted route scope matched inside
+ * the transaction. Opt in to returnDocument to receive the authorized stored
+ * snapshot after a successful create or update.
  */
 function createRuleKeeperWriteService({
   model, policyManager, operations, getContext, getDescriptors, toEntityId,
-  createLookup = createMongooseLookup
+  createLookup = createMongooseLookup, returnDocument = false
 }) {
   const { authorizeOperation, authorizeRecord } = createRecordPolicy(policyManager);
   if (!model?.schema || typeof model.db?.startSession !== 'function' ||
@@ -59,7 +62,7 @@ function createRuleKeeperWriteService({
     throw new TypeError('Each write action requires a distinct endpoint operation');
   }
 
-  async function write(action, entries, batch = false) {
+  async function write(action, entries, batch = false, match = {}) {
     const endpoint = expectedOperations[batch ? `${action}Many` : action];
     const context = await getContext();
     if (!endpoint || context?.operation !== endpoint) throw denyWrite();
@@ -113,7 +116,7 @@ function createRuleKeeperWriteService({
             continue;
           }
 
-          const existing = await readRaw(input.id);
+          const existing = await model.collection.findOne({ ...match, _id: input.id }, { session });
           if (!existing) {
             if (!batch) return;
             throw Object.assign(new Error('A batch target was not found'), { status: 404 });
@@ -146,10 +149,11 @@ function createRuleKeeperWriteService({
         if (action !== 'delete') {
           // Recheck the final state after all saves, including changes made by
           // save hooks or by a later record in the batch.
-          for (const { id } of results) {
-            const stored = await readRaw(id);
+          for (const result of results) {
+            const stored = await readRaw(result.id);
             if (!stored) throw denyWrite();
             await check(stored);
+            if (returnDocument) result.document = stored;
           }
         }
       }, { readConcern: { level: 'snapshot' }, writeConcern: { w: 'majority' }, readPreference: 'primary' });
@@ -164,8 +168,8 @@ function createRuleKeeperWriteService({
     : values;
   return {
     create: fields => write('create', [{ fields }]),
-    update: (id, fields) => write('update', [{ id, fields }]),
-    delete: id => write('delete', [{ id }]),
+    update: (id, fields, match) => write('update', [{ id, fields }], false, match),
+    delete: (id, match) => write('delete', [{ id }], false, match),
     createMany: documents => write('create', batchEntries(documents, 'fields'), true),
     updateMany: entries => write('update', entries, true),
     deleteMany: ids => write('delete', batchEntries(ids, 'id'), true)

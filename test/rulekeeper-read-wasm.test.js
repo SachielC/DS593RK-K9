@@ -29,7 +29,7 @@ const writeOperations = {
 // replica set as MONGODB_WRITE_TEST_URI for the transaction test.
 const { OPA_BIN, MONGODB_TEST_URI, MONGODB_WRITE_TEST_URI } = process.env;
 
-async function loadPolicyManager(t, additionalEndpoints) {
+async function loadPolicyManager(t, additionalEndpoints, policyData = {}) {
   // The pinned manager loads its policies and data relative to __dirname.
   const directory = mkdtempSync(join(tmpdir(), 'dog-rulekeeper-'));
   t.after(() => rmSync(directory, { recursive: true, force: true }));
@@ -82,7 +82,8 @@ async function loadPolicyManager(t, additionalEndpoints) {
     role_operations: [{ role: 'reader', operations: endpoints.map(e => e.operation) }],
     personal_data_items: ['commentBody'],
     personal_data_tables: [{ table: 'comments', column: 'article' }],
-    data_location: { comments: { body: { data: 'commentBody' } } }
+    data_location: { comments: { body: { data: 'commentBody' } } },
+    ...policyData
   }));
 
   const manager = require(join(directory, 'pep/PolicyManager'));
@@ -353,4 +354,162 @@ test('enforces authenticated HTTP routes and atomically rolls back denied batche
       await mongoose.disconnect();
     }
   }
+});
+
+test('enforces the Conduit blog API through login, DOG ownership and WASM policies', {
+  skip: OPA_BIN && MONGODB_WRITE_TEST_URI ? false : 'requires OPA_BIN and a replica-set MONGODB_WRITE_TEST_URI'
+}, async t => {
+  const { Mongoose } = require('mongoose');
+  const { createBlogApp } = require('../src/app/blog/blog-app');
+  const { backfillCommentArticles } = require('../src/app/blog/migrate-comments');
+  const operations = require('../src/app/blog/operations');
+  const mongoose = new Mongoose();
+  mongoose.set('useCreateIndex', true);
+  mongoose.set('useFindAndModify', false);
+  const aliceId = new mongoose.Types.ObjectId();
+  const bobId = new mongoose.Types.ObjectId();
+  const clerkId = new mongoose.Types.ObjectId();
+  const blogEndpoints = Object.fromEntries(Object.entries(operations).flatMap(([model, endpoints]) =>
+    Object.entries(endpoints).map(([action, endpoint]) => [`${model}_${action}`, endpoint])
+  ));
+  const manager = await loadPolicyManager(t, blogEndpoints, {
+    principals: {
+      aliceLogin: { entity: 'entity-alice', role: 'reader' },
+      [aliceId]: { entity: 'entity-alice', role: 'reader' },
+      [bobId]: { entity: String(bobId), role: 'reader' },
+      [clerkId]: { entity: 'entity-clerk', role: 'reader' }
+    },
+    entities: {
+      'entity-alice': { roles: ['Data Subject'] },
+      [bobId]: { roles: ['Data Subject'] },
+      'entity-clerk': { roles: ['Data Controller'] }
+    },
+    consents: {
+      'entity-alice': { purposes: ['view'] },
+      [bobId]: { purposes: ['view'] }
+    },
+    personal_data_tables: [
+      { table: 'articles', column: 'author' }, { table: 'comments', column: 'article' }
+    ],
+    data_location: {
+      articles: { body: { data: 'commentBody' } }, comments: { body: { data: 'commentBody' } }
+    }
+  });
+  const { app, models: { User, Article, Comment }, descriptors } = createBlogApp({
+    mongoose, policyManager: manager, jwtSecret: randomUUID() + randomUUID()
+  });
+
+  let server;
+  t.after(async () => {
+    try {
+      if (server) {
+        server.closeAllConnections?.();
+        await new Promise(resolve => server.close(resolve));
+      }
+      if (mongoose.connection.readyState === 1) await mongoose.connection.dropDatabase();
+    } finally {
+      await mongoose.disconnect();
+    }
+  });
+
+  await mongoose.connect(MONGODB_WRITE_TEST_URI, {
+    dbName: `dog_blog_test_${randomUUID().replace(/-/g, '')}`,
+    useNewUrlParser: true,
+    useUnifiedTopology: true,
+    serverSelectionTimeoutMS: 5000
+  });
+  await Promise.all([User.init(), Article.init(), Comment.init()]);
+  await new Promise((resolve, reject) => {
+    server = app.listen(0, '127.0.0.1', resolve);
+    server.once('error', reject);
+  });
+  const url = `http://127.0.0.1:${server.address().port}/api`;
+  const call = (method, path, token, body) => fetch(url + path, {
+    method,
+    headers: {
+      'Content-Type': 'application/json',
+      ...(token ? { Authorization: `Token ${token}` } : {})
+    },
+    body: body === undefined ? undefined : JSON.stringify(body)
+  });
+  const expect = async (response, status) => {
+    assert.equal(response.status, status, await response.clone().text());
+    return response;
+  };
+  async function login(_id, username, rulekeeperEntity) {
+    const user = new User({ _id, username, email: `${username}@example.test`, rulekeeperEntity });
+    user.setPassword('acceptance-password');
+    await user.save();
+    const response = await expect(await call('POST', '/users/login', null, {
+      user: { email: user.email, password: 'acceptance-password' }
+    }), 200);
+    return (await response.json()).user.token;
+  }
+
+  const alice = await login(aliceId, 'alice', 'entity-alice');
+  const bob = await login(bobId, 'bob');
+  const clerk = await login(clerkId, 'clerk');
+  assert.deepEqual(descriptors.get('Comment')[0].hops.map(hop => hop.field), ['article', 'author']);
+  await expect(await call('GET', '/articles', 'invalid'), 401);
+
+  async function addArticle(token, title) {
+    const response = await expect(await call('POST', '/articles', token, {
+      article: { title, body: title, tagList: ['blog'] }
+    }), 200);
+    return (await response.json()).article;
+  }
+  const aliceArticle = await addArticle(alice, 'Alice article');
+  const bobArticle = await addArticle(bob, 'Bob article');
+  const alicePath = `/articles/${aliceArticle.slug}`;
+  const bobPath = `/articles/${bobArticle.slug}`;
+  const commentPath = `${alicePath}/comments`;
+  await expect(await call('GET', alicePath, alice), 200);
+  await expect(await call('GET', alicePath, bob), 403);
+  await expect(await call('GET', '/articles?limit=1', alice), 403);
+  const own = await expect(await call('GET', '/articles?author=alice', alice), 200);
+  assert.equal((await own.json()).articlesCount, 1);
+  await expect(await call('GET', '/tags', clerk), 200);
+  const favorite = await expect(await call('POST', `${alicePath}/favorite`, alice), 200);
+  assert.equal((await favorite.json()).article.favoritesCount, 1);
+  await expect(await call('DELETE', `${alicePath}/favorite`, alice), 200);
+
+  const created = await expect(await call('POST', commentPath, alice, { comment: { body: 'original' } }), 200);
+  const { id: commentId } = (await created.json()).comment;
+  const read = await expect(await call('GET', commentPath, alice), 200);
+  assert.equal((await read.json()).comments[0].body, 'original');
+  await expect(await call('GET', commentPath, bob), 403);
+  await expect(await call('POST', commentPath, bob, { comment: { body: 'denied' } }), 403);
+  await expect(await call('DELETE', `${bobPath}/comments/${commentId}`, bob), 404);
+  await expect(await call('PUT', `${commentPath}/${commentId}`, alice, { comment: { body: 'edited' } }), 200);
+
+  const { _id: aliceArticleId } = await Article.collection.findOne({ slug: aliceArticle.slug });
+  const { _id: bobArticleId } = await Article.collection.findOne({ slug: bobArticle.slug });
+  const legacy = (await Comment.collection.insertOne({ author: aliceId, body: 'legacy' })).insertedId;
+  await Article.collection.updateOne({ _id: aliceArticleId }, { $push: { comments: legacy } });
+  await expect(await call('GET', commentPath, alice), 403);
+  await expect(await call('DELETE', `${commentPath}/${legacy}`, alice), 403);
+  assert.deepEqual(await backfillCommentArticles(mongoose.connection.db), { updated: 1, ambiguous: 0 });
+  assert.deepEqual(await backfillCommentArticles(mongoose.connection.db), { updated: 0, ambiguous: 0 });
+  await expect(await call('GET', commentPath, alice), 200);
+
+  const transfer = { article: { author: String(bobId) } };
+  await expect(await call('PUT', alicePath, alice, transfer), 403);
+  await expect(await call('PUT', alicePath, bob, transfer), 403);
+  assert.equal(String((await Article.collection.findOne({ _id: aliceArticleId })).author), String(aliceId));
+
+  await expect(await call('POST', '/articles/batch', alice, {
+    articles: [{ title: 'rollback first' }, { title: 'denied second', author: String(bobId) }]
+  }), 403);
+  assert.equal(await Article.collection.countDocuments({ title: /^rollback |^denied / }), 0);
+  await expect(await call('POST', '/articles/batch', alice, {
+    articles: [{ title: 'allowed first' }, { title: 'allowed second' }]
+  }), 201);
+  assert.equal(await Article.collection.countDocuments({ title: /^allowed / }), 2);
+
+  await expect(await call('PUT', alicePath, clerk, transfer), 200);
+  await expect(await call('GET', commentPath, alice), 403);
+  await expect(await call('GET', commentPath, bob), 200);
+  await expect(await call('DELETE', `${commentPath}/${commentId}`, bob), 204);
+  await expect(await call('DELETE', bobPath, bob), 204);
+  assert.equal(await Article.collection.findOne({ _id: bobArticleId }), null);
 });
