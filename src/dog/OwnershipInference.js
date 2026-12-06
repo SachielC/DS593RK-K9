@@ -17,6 +17,12 @@
  * @property {string}   onDelete    - 'CASCADE' | 'ANONYMIZE' | 'RETAIN'
  */
 
+function combineRelation(edgeType, upstreamType) {
+  if (edgeType === 'ACCESSED_BY' || upstreamType === 'ACCESSED_BY') return 'ACCESSED_BY';
+  if (edgeType === 'SHARED_AMONG' || upstreamType === 'SHARED_AMONG') return 'SHARED_AMONG';
+  return 'OWNED_BY';
+}
+
 /**
  * Infer all data subjects that have ownership rights over `collectionName`,
  * including through transitive chains in the DOG.
@@ -34,7 +40,7 @@ function inferOwners(graph, collectionName, visited = new Set()) {
   const results = [];
 
   for (const edge of edges) {
-    if (edge.type !== 'OWNED_BY' && edge.type !== 'ACCESSED_BY') continue;
+    if (edge.type !== 'OWNED_BY' && edge.type !== 'ACCESSED_BY' && edge.type !== 'SHARED_AMONG') continue;
 
     // Direct relationship
     results.push({
@@ -50,7 +56,7 @@ function inferOwners(graph, collectionName, visited = new Set()) {
       results.push({
         dataSubject: upEntry.dataSubject,
         path:        [collectionName, edge.field, ...upEntry.path],
-        type:        edge.type === 'OWNED_BY' ? upEntry.type : 'ACCESSED_BY',
+        type:        combineRelation(edge.type, upEntry.type),
         onDelete:    edge.onDelete === 'CASCADE' ? upEntry.onDelete : edge.onDelete,
       });
     }

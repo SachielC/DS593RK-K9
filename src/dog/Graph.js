@@ -59,13 +59,13 @@ class Graph {
 
   /**
    * Check if a collection is a declared data subject (has no outbound
-   * OWNED_BY edges — it is the root of ownership chains).
+   * OWNED_BY or SHARED_AMONG edges — it is the root of ownership chains).
    * @param {string} collection
    * @returns {boolean}
    */
   isDataSubject(collection) {
     const outbound = this.getEdgesFrom(collection);
-    return outbound.filter(e => e.type === 'OWNED_BY').length === 0;
+    return outbound.filter(e => e.type === 'OWNED_BY' || e.type === 'SHARED_AMONG').length === 0;
   }
 
   /**

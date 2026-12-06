@@ -7,6 +7,8 @@
     "start": "node src/app/server.js",
     "start:blog": "node src/app/blog/server.js",
     "migrate:blog-comments": "node src/app/blog/migrate-comments.js",
+    "eval:correctness": "node src/evaluation/correctness.js",
+    "eval:benchmark": "node src/evaluation/benchmark.js",
     "test": "node --test test/*.test.js"
   },
   "dependencies": {

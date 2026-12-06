@@ -1,0 +1,140 @@
+{
+  "total": 42,
+  "agree": 42,
+  "agreementRate": 1,
+  "groundTruthAccuracy": 1,
+  "falseAllows": 0,
+  "falseDenies": 0,
+  "byCategory": {
+    "direct_ownership": {
+      "total": 6,
+      "agree": 6,
+      "falseAllows": 0,
+      "falseDenies": 0
+    },
+    "transitive_2hop": {
+      "total": 8,
+      "agree": 8,
+      "falseAllows": 0,
+      "falseDenies": 0
+    },
+    "transitive_3hop": {
+      "total": 4,
+      "agree": 4,
+      "falseAllows": 0,
+      "falseDenies": 0
+    },
+    "shared_ownership": {
+      "total": 5,
+      "agree": 5,
+      "falseAllows": 0,
+      "falseDenies": 0
+    },
+    "access_vs_ownership": {
+      "total": 3,
+      "agree": 3,
+      "falseAllows": 0,
+      "falseDenies": 0
+    },
+    "dangling_references": {
+      "total": 5,
+      "agree": 5,
+      "falseAllows": 0,
+      "falseDenies": 0
+    },
+    "controller_and_rbac": {
+      "total": 3,
+      "agree": 3,
+      "falseAllows": 0,
+      "falseDenies": 0
+    },
+    "gdpr_policies": {
+      "total": 4,
+      "agree": 4,
+      "falseAllows": 0,
+      "falseDenies": 0
+    },
+    "multi_record_list": {
+      "total": 2,
+      "agree": 2,
+      "falseAllows": 0,
+      "falseDenies": 0
+    },
+    "ownership_transfer": {
+      "total": 2,
+      "agree": 2,
+      "falseAllows": 0,
+      "falseDenies": 0
+    }
+  },
+  "mismatches": [],
+  "naiveManualComparison": {
+    "total": 42,
+    "agree": 31,
+    "agreementRate": 0.7380952380952381,
+    "falseAllows": 2,
+    "falseDenies": 9,
+    "byCategory": {
+      "direct_ownership": {
+        "total": 6,
+        "agree": 6,
+        "falseAllows": 0,
+        "falseDenies": 0
+      },
+      "transitive_2hop": {
+        "total": 8,
+        "agree": 3,
+        "falseAllows": 0,
+        "falseDenies": 5
+      },
+      "transitive_3hop": {
+        "total": 4,
+        "agree": 2,
+        "falseAllows": 0,
+        "falseDenies": 2
+      },
+      "shared_ownership": {
+        "total": 5,
+        "agree": 3,
+        "falseAllows": 0,
+        "falseDenies": 2
+      },
+      "access_vs_ownership": {
+        "total": 3,
+        "agree": 3,
+        "falseAllows": 0,
+        "falseDenies": 0
+      },
+      "dangling_references": {
+        "total": 5,
+        "agree": 4,
+        "falseAllows": 1,
+        "falseDenies": 0
+      },
+      "controller_and_rbac": {
+        "total": 3,
+        "agree": 3,
+        "falseAllows": 0,
+        "falseDenies": 0
+      },
+      "gdpr_policies": {
+        "total": 4,
+        "agree": 4,
+        "falseAllows": 0,
+        "falseDenies": 0
+      },
+      "multi_record_list": {
+        "total": 2,
+        "agree": 2,
+        "falseAllows": 0,
+        "falseDenies": 0
+      },
+      "ownership_transfer": {
+        "total": 2,
+        "agree": 1,
+        "falseAllows": 1,
+        "falseDenies": 0
+      }
+    }
+  }
+}

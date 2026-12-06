@@ -1,0 +1,430 @@
+[
+  {
+    "id": "direct-01",
+    "category": "direct_ownership",
+    "description": "Alice reads her own Article (1-hop OWNED_BY)",
+    "principal": "alice",
+    "collection": "Article",
+    "operation": "GET /articles/:id",
+    "recordId": "art-alice-1",
+    "expected": true
+  },
+  {
+    "id": "direct-02",
+    "category": "direct_ownership",
+    "description": "Alice cannot read Bob's Article",
+    "principal": "alice",
+    "collection": "Article",
+    "operation": "GET /articles/:id",
+    "recordId": "art-bob-1",
+    "expected": false
+  },
+  {
+    "id": "direct-03",
+    "category": "direct_ownership",
+    "description": "Bob cannot read his own Article when his consent is withdrawn",
+    "principal": "bob",
+    "collection": "Article",
+    "operation": "GET /articles/:id",
+    "recordId": "art-bob-1",
+    "expected": false
+  },
+  {
+    "id": "direct-04",
+    "category": "direct_ownership",
+    "description": "Carol reads her own Article with active consent",
+    "principal": "carol",
+    "collection": "Article",
+    "operation": "GET /articles/:id",
+    "recordId": "art-carol-1",
+    "expected": true
+  },
+  {
+    "id": "direct-05",
+    "category": "direct_ownership",
+    "description": "Alice updates her own Article",
+    "principal": "alice",
+    "collection": "Article",
+    "operation": "PUT /articles/:id",
+    "recordId": "art-alice-1",
+    "expected": true
+  },
+  {
+    "id": "direct-06",
+    "category": "direct_ownership",
+    "description": "Carol cannot delete Alice's Article",
+    "principal": "carol",
+    "collection": "Article",
+    "operation": "DELETE /articles/:id",
+    "recordId": "art-alice-1",
+    "expected": false
+  },
+  {
+    "id": "trans2-01",
+    "category": "transitive_2hop",
+    "description": "Alice reads her Comment on her Article (2-hop Comment -> Article -> User)",
+    "principal": "alice",
+    "collection": "Comment",
+    "operation": "GET /comments/:id",
+    "recordId": "cmt-alice-1",
+    "expected": true
+  },
+  {
+    "id": "trans2-02",
+    "category": "transitive_2hop",
+    "description": "Alice reads Bob's comment posted on Alice's Article (Article owner owns thread)",
+    "principal": "alice",
+    "collection": "Comment",
+    "operation": "GET /comments/:id",
+    "recordId": "cmt-bob-on-alice",
+    "expected": true
+  },
+  {
+    "id": "trans2-03",
+    "category": "transitive_2hop",
+    "description": "Bob cannot read his own comment on Alice's Article (not Article owner)",
+    "principal": "bob",
+    "collection": "Comment",
+    "operation": "GET /comments/:id",
+    "recordId": "cmt-bob-on-alice",
+    "expected": false
+  },
+  {
+    "id": "trans2-04",
+    "category": "transitive_2hop",
+    "description": "Carol cannot read Alice's Comment",
+    "principal": "carol",
+    "collection": "Comment",
+    "operation": "GET /comments/:id",
+    "recordId": "cmt-alice-1",
+    "expected": false
+  },
+  {
+    "id": "trans2-05",
+    "category": "transitive_2hop",
+    "description": "Alice updates Bob's comment on Alice's Article",
+    "principal": "alice",
+    "collection": "Comment",
+    "operation": "PUT /comments/:id",
+    "recordId": "cmt-bob-on-alice",
+    "expected": true
+  },
+  {
+    "id": "trans2-06",
+    "category": "transitive_2hop",
+    "description": "Alice deletes a Comment on her Article",
+    "principal": "alice",
+    "collection": "Comment",
+    "operation": "DELETE /comments/:id",
+    "recordId": "cmt-alice-1",
+    "expected": true
+  },
+  {
+    "id": "trans2-07",
+    "category": "transitive_2hop",
+    "description": "Carol cannot create a Comment on Alice's Article",
+    "principal": "carol",
+    "collection": "Comment",
+    "operation": "POST /comments",
+    "document": { "_id": "cmt-new-1", "body": "intrude", "author": "u-carol", "article": "art-alice-1" },
+    "expected": false
+  },
+  {
+    "id": "trans2-08",
+    "category": "transitive_2hop",
+    "description": "Alice creates a Comment on her own Article",
+    "principal": "alice",
+    "collection": "Comment",
+    "operation": "POST /comments",
+    "document": { "_id": "cmt-new-2", "body": "my note", "author": "u-alice", "article": "art-alice-1" },
+    "expected": true
+  },
+  {
+    "id": "trans3-01",
+    "category": "transitive_3hop",
+    "description": "Alice reads a 3-hop Reaction (Reaction -> Comment -> Article -> User)",
+    "principal": "alice",
+    "collection": "Reaction",
+    "operation": "GET /reactions/:id",
+    "recordId": "rxn-alice-1",
+    "expected": true
+  },
+  {
+    "id": "trans3-02",
+    "category": "transitive_3hop",
+    "description": "Carol cannot read Alice's 3-hop Reaction",
+    "principal": "carol",
+    "collection": "Reaction",
+    "operation": "GET /reactions/:id",
+    "recordId": "rxn-alice-1",
+    "expected": false
+  },
+  {
+    "id": "trans3-03",
+    "category": "transitive_3hop",
+    "description": "Controller reads Alice's 3-hop Reaction with Alice's consent",
+    "principal": "clerk",
+    "collection": "Reaction",
+    "operation": "GET /reactions/:id",
+    "recordId": "rxn-alice-1",
+    "expected": true
+  },
+  {
+    "id": "trans3-04",
+    "category": "transitive_3hop",
+    "description": "Controller cannot read Bob's 3-hop Reaction without Bob's consent",
+    "principal": "clerk",
+    "collection": "Reaction",
+    "operation": "GET /reactions/:id",
+    "recordId": "rxn-bob-1",
+    "expected": false
+  },
+  {
+    "id": "shared-01",
+    "category": "shared_ownership",
+    "description": "Alice reads SharedDraft co-owned by Alice and Carol (SHARED_AMONG)",
+    "principal": "alice",
+    "collection": "SharedDraft",
+    "operation": "GET /shared/:id",
+    "recordId": "draft-ac",
+    "expected": true
+  },
+  {
+    "id": "shared-02",
+    "category": "shared_ownership",
+    "description": "Carol reads SharedDraft co-owned by Alice and Carol",
+    "principal": "carol",
+    "collection": "SharedDraft",
+    "operation": "GET /shared/:id",
+    "recordId": "draft-ac",
+    "expected": true
+  },
+  {
+    "id": "shared-03",
+    "category": "shared_ownership",
+    "description": "Controller reads SharedDraft when both Alice and Carol consented",
+    "principal": "clerk",
+    "collection": "SharedDraft",
+    "operation": "GET /shared/:id",
+    "recordId": "draft-ac",
+    "expected": true
+  },
+  {
+    "id": "shared-04",
+    "category": "shared_ownership",
+    "description": "Controller denied SharedDraft when co-owner Bob has no consent",
+    "principal": "clerk",
+    "collection": "SharedDraft",
+    "operation": "GET /shared/:id",
+    "recordId": "draft-ab",
+    "expected": false
+  },
+  {
+    "id": "shared-05",
+    "category": "shared_ownership",
+    "description": "SharedDraft with empty authors array fails closed",
+    "principal": "clerk",
+    "collection": "SharedDraft",
+    "operation": "GET /shared/:id",
+    "recordId": "draft-empty",
+    "expected": false
+  },
+  {
+    "id": "access-01",
+    "category": "access_vs_ownership",
+    "description": "Alice (OWNED_BY) can read her Annotation",
+    "principal": "alice",
+    "collection": "Annotation",
+    "operation": "GET /annotations/:id",
+    "recordId": "ann-alice-bob-reads",
+    "expected": true
+  },
+  {
+    "id": "access-02",
+    "category": "access_vs_ownership",
+    "description": "Bob (only ACCESSED_BY) cannot pass ownership-gated read transfer",
+    "principal": "bob",
+    "collection": "Annotation",
+    "operation": "GET /annotations/:id",
+    "recordId": "ann-alice-bob-reads",
+    "expected": false
+  },
+  {
+    "id": "access-03",
+    "category": "access_vs_ownership",
+    "description": "Controller evaluates Annotation using only OWNED_BY owner (Alice consented), ignoring unconsented ACCESSED_BY reader (Bob)",
+    "principal": "clerk",
+    "collection": "Annotation",
+    "operation": "GET /annotations/:id",
+    "recordId": "ann-alice-bob-reads",
+    "expected": true
+  },
+  {
+    "id": "missing-01",
+    "category": "dangling_references",
+    "description": "Dangling Article author fails closed even for Data Controller",
+    "principal": "clerk",
+    "collection": "Article",
+    "operation": "GET /articles/:id",
+    "recordId": "art-dangling",
+    "expected": false
+  },
+  {
+    "id": "missing-02",
+    "category": "dangling_references",
+    "description": "Dangling Comment article reference fails closed",
+    "principal": "alice",
+    "collection": "Comment",
+    "operation": "GET /comments/:id",
+    "recordId": "cmt-dangling",
+    "expected": false
+  },
+  {
+    "id": "missing-03",
+    "category": "dangling_references",
+    "description": "Null legacy Comment article reference fails closed",
+    "principal": "alice",
+    "collection": "Comment",
+    "operation": "GET /comments/:id",
+    "recordId": "cmt-null-ref",
+    "expected": false
+  },
+  {
+    "id": "missing-04",
+    "category": "dangling_references",
+    "description": "3-hop Reaction pointing through broken Comment fails closed",
+    "principal": "clerk",
+    "collection": "Reaction",
+    "operation": "GET /reactions/:id",
+    "recordId": "rxn-dangling",
+    "expected": false
+  },
+  {
+    "id": "missing-05",
+    "category": "dangling_references",
+    "description": "Broken ACCESSED_BY reference on Annotation still marks record unresolved and denies",
+    "principal": "alice",
+    "collection": "Annotation",
+    "operation": "GET /annotations/:id",
+    "recordId": "ann-alice-broken-reader",
+    "expected": false
+  },
+  {
+    "id": "controller-01",
+    "category": "controller_and_rbac",
+    "description": "Data Controller reads Alice's Article with consent",
+    "principal": "clerk",
+    "collection": "Article",
+    "operation": "GET /articles/:id",
+    "recordId": "art-alice-1",
+    "expected": true
+  },
+  {
+    "id": "controller-02",
+    "category": "controller_and_rbac",
+    "description": "Data Controller denied Bob's Article when Bob has no consent",
+    "principal": "clerk",
+    "collection": "Article",
+    "operation": "GET /articles/:id",
+    "recordId": "art-bob-1",
+    "expected": false
+  },
+  {
+    "id": "controller-03",
+    "category": "controller_and_rbac",
+    "description": "Guest role denied by access_control even though entity is Data Controller",
+    "principal": "guest",
+    "collection": "Article",
+    "operation": "GET /articles/:id",
+    "recordId": "art-alice-1",
+    "expected": false
+  },
+  {
+    "id": "gdpr-01",
+    "category": "gdpr_policies",
+    "description": "Data minimization / purpose limitation denies articleSecret on blog_core",
+    "principal": "alice",
+    "collection": "Article",
+    "operation": "GET /articles/:id",
+    "recordId": "art-alice-secret",
+    "expected": false
+  },
+  {
+    "id": "gdpr-02",
+    "category": "gdpr_policies",
+    "description": "Purpose limitation denies analytics on unconsented purpose",
+    "principal": "alice",
+    "collection": "Article",
+    "operation": "GET /articles/analytics",
+    "recordId": "art-alice-1",
+    "expected": false
+  },
+  {
+    "id": "gdpr-03",
+    "category": "gdpr_policies",
+    "description": "Legal audit purpose uses legal_obligation (no consent required), allows Controller on Bob's Article",
+    "principal": "clerk",
+    "collection": "Article",
+    "operation": "GET /articles/admin-audit",
+    "recordId": "art-bob-1",
+    "expected": true
+  },
+  {
+    "id": "gdpr-04",
+    "category": "gdpr_policies",
+    "description": "Member role cannot invoke admin-audit endpoint (access_control deny)",
+    "principal": "alice",
+    "collection": "Article",
+    "operation": "GET /articles/admin-audit",
+    "recordId": "art-alice-1",
+    "expected": false
+  },
+  {
+    "id": "mixed-01",
+    "category": "multi_record_list",
+    "description": "Mixed-owner list [Alice, Carol] read by Alice is denied",
+    "principal": "alice",
+    "collection": "Article",
+    "operation": "GET /articles/:id",
+    "documents": [
+      { "_id": "art-alice-1", "body": "hello", "author": "u-alice" },
+      { "_id": "art-carol-1", "body": "carol post", "author": "u-carol" }
+    ],
+    "expected": false
+  },
+  {
+    "id": "mixed-02",
+    "category": "multi_record_list",
+    "description": "Mixed-owner list [Alice, Carol] read by Controller when both consented is allowed",
+    "principal": "clerk",
+    "collection": "Article",
+    "operation": "GET /articles/:id",
+    "documents": [
+      { "_id": "art-alice-1", "body": "hello", "author": "u-alice" },
+      { "_id": "art-carol-1", "body": "carol post", "author": "u-carol" }
+    ],
+    "expected": true
+  },
+  {
+    "id": "transfer-01",
+    "category": "ownership_transfer",
+    "description": "Alice cannot transfer her Article to Bob",
+    "principal": "alice",
+    "collection": "Article",
+    "operation": "PUT /articles/:id",
+    "recordId": "art-alice-1",
+    "proposedDocument": { "_id": "art-alice-1", "body": "hello", "author": "u-bob" },
+    "expected": false
+  },
+  {
+    "id": "transfer-02",
+    "category": "ownership_transfer",
+    "description": "Data Controller can transfer Alice's Article to Carol when both consented",
+    "principal": "clerk",
+    "collection": "Article",
+    "operation": "PUT /articles/:id",
+    "recordId": "art-alice-1",
+    "proposedDocument": { "_id": "art-alice-1", "body": "hello", "author": "u-carol" },
+    "expected": true
+  }
+]

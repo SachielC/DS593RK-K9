@@ -1,0 +1,920 @@
+{
+  "generatedAt": "2026-12-06T15:51:49.969Z",
+  "nodeVersion": "v26.13.1",
+  "platform": "win32-x64",
+  "offline": {
+    "blog3Models": {
+      "buildGraph": {
+        "count": 150,
+        "minMs": 0.002,
+        "meanMs": 0.004,
+        "meanUs": 4.435,
+        "p50Ms": 0.003,
+        "p95Ms": 0.008,
+        "p99Ms": 0.018,
+        "maxMs": 0.031,
+        "throughputRps": 208044
+      },
+      "buildInferTranslate": {
+        "count": 150,
+        "minMs": 0.009,
+        "meanMs": 0.035,
+        "meanUs": 35.468,
+        "p50Ms": 0.014,
+        "p95Ms": 0.045,
+        "p99Ms": 0.186,
+        "maxMs": 2.094,
+        "throughputRps": 27949
+      }
+    },
+    "extended6Models": {
+      "buildGraph": {
+        "count": 150,
+        "minMs": 0.003,
+        "meanMs": 0.005,
+        "meanUs": 4.663,
+        "p50Ms": 0.004,
+        "p95Ms": 0.01,
+        "p99Ms": 0.011,
+        "maxMs": 0.025,
+        "throughputRps": 205677
+      },
+      "buildInferTranslate": {
+        "count": 150,
+        "minMs": 0.011,
+        "meanMs": 0.028,
+        "meanUs": 28.42,
+        "p50Ms": 0.019,
+        "p95Ms": 0.048,
+        "p99Ms": 0.058,
+        "maxMs": 0.764,
+        "throughputRps": 34850
+      }
+    },
+    "chainDepthScaling": {
+      "depth_2": {
+        "count": 80,
+        "minMs": 0.005,
+        "meanMs": 0.006,
+        "meanUs": 6.146,
+        "p50Ms": 0.005,
+        "p95Ms": 0.009,
+        "p99Ms": 0.01,
+        "maxMs": 0.029,
+        "throughputRps": 158604
+      },
+      "depth_4": {
+        "count": 80,
+        "minMs": 0.012,
+        "meanMs": 0.027,
+        "meanUs": 26.654,
+        "p50Ms": 0.021,
+        "p95Ms": 0.041,
+        "p99Ms": 0.069,
+        "maxMs": 0.516,
+        "throughputRps": 37178
+      },
+      "depth_8": {
+        "count": 80,
+        "minMs": 0.048,
+        "meanMs": 0.154,
+        "meanUs": 153.614,
+        "p50Ms": 0.103,
+        "p95Ms": 0.187,
+        "p99Ms": 0.943,
+        "maxMs": 2.924,
+        "throughputRps": 6480
+      },
+      "depth_16": {
+        "count": 80,
+        "minMs": 0.178,
+        "meanMs": 0.264,
+        "meanUs": 264.146,
+        "p50Ms": 0.226,
+        "p95Ms": 0.458,
+        "p99Ms": 0.708,
+        "maxMs": 0.792,
+        "throughputRps": 3774
+      }
+    },
+    "dagSizeScaling": {
+      "models_10": {
+        "count": 40,
+        "minMs": 0.061,
+        "meanMs": 0.114,
+        "meanUs": 113.668,
+        "p50Ms": 0.092,
+        "p95Ms": 0.26,
+        "p99Ms": 0.278,
+        "maxMs": 0.531,
+        "throughputRps": 8753
+      },
+      "models_25": {
+        "count": 40,
+        "minMs": 1.632,
+        "meanMs": 2.474,
+        "meanUs": 2473.52,
+        "p50Ms": 2.316,
+        "p95Ms": 4.001,
+        "p99Ms": 4.453,
+        "maxMs": 5.209,
+        "throughputRps": 403
+      },
+      "models_50": {
+        "count": 40,
+        "minMs": 65.708,
+        "meanMs": 106.136,
+        "meanUs": 106135.735,
+        "p50Ms": 105.279,
+        "p95Ms": 135.402,
+        "p99Ms": 146.488,
+        "maxMs": 149.917,
+        "throughputRps": 9
+      }
+    }
+  },
+  "http": {
+    "byMode": {
+      "baseline_mern": {
+        "read_1hop_article": {
+          "count": 250,
+          "minMs": 0.355,
+          "meanMs": 0.878,
+          "meanUs": 877.9,
+          "p50Ms": 0.786,
+          "p95Ms": 1.315,
+          "p99Ms": 2.121,
+          "maxMs": 4.483,
+          "throughputRps": 1137,
+          "avgDbQueriesPerReq": 1,
+          "projectedMsAt0_5msRtt": 1.378,
+          "projectedMsAt2_0msRtt": 2.878
+        },
+        "read_2hop_comment": {
+          "count": 250,
+          "minMs": 0.218,
+          "meanMs": 0.6,
+          "meanUs": 600.064,
+          "p50Ms": 0.518,
+          "p95Ms": 1.003,
+          "p99Ms": 1.759,
+          "maxMs": 4.967,
+          "throughputRps": 1663,
+          "avgDbQueriesPerReq": 1,
+          "projectedMsAt0_5msRtt": 1.1,
+          "projectedMsAt2_0msRtt": 2.6
+        },
+        "read_3hop_reaction": {
+          "count": 250,
+          "minMs": 0.211,
+          "meanMs": 0.492,
+          "meanUs": 491.66,
+          "p50Ms": 0.415,
+          "p95Ms": 0.913,
+          "p99Ms": 1.333,
+          "maxMs": 5.103,
+          "throughputRps": 2028,
+          "avgDbQueriesPerReq": 1,
+          "projectedMsAt0_5msRtt": 0.992,
+          "projectedMsAt2_0msRtt": 2.492
+        },
+        "list_20_comments": {
+          "count": 150,
+          "minMs": 0.273,
+          "meanMs": 0.51,
+          "meanUs": 510.219,
+          "p50Ms": 0.46,
+          "p95Ms": 0.931,
+          "p99Ms": 1.37,
+          "maxMs": 1.557,
+          "throughputRps": 1954,
+          "avgDbQueriesPerReq": 1,
+          "projectedMsAt0_5msRtt": 1.01,
+          "projectedMsAt2_0msRtt": 2.51
+        },
+        "write_create_2hop": {
+          "count": 150,
+          "minMs": 0.375,
+          "meanMs": 0.668,
+          "meanUs": 667.817,
+          "p50Ms": 0.607,
+          "p95Ms": 1.136,
+          "p99Ms": 1.281,
+          "maxMs": 1.542,
+          "throughputRps": 1494,
+          "avgDbQueriesPerReq": 1,
+          "projectedMsAt0_5msRtt": 1.168,
+          "projectedMsAt2_0msRtt": 2.668
+        },
+        "write_update_2hop": {
+          "count": 150,
+          "minMs": 0.29,
+          "meanMs": 0.556,
+          "meanUs": 556.17,
+          "p50Ms": 0.512,
+          "p95Ms": 0.8,
+          "p99Ms": 1.171,
+          "maxMs": 2.024,
+          "throughputRps": 1793,
+          "avgDbQueriesPerReq": 1,
+          "projectedMsAt0_5msRtt": 1.056,
+          "projectedMsAt2_0msRtt": 2.556
+        },
+        "concurrent_8_read_2hop": {
+          "count": 320,
+          "minMs": 2.68,
+          "meanMs": 5.785,
+          "meanUs": 5785.496,
+          "p50Ms": 5.31,
+          "p95Ms": 10.948,
+          "p99Ms": 13.854,
+          "maxMs": 14.143,
+          "throughputRps": 1376,
+          "avgDbQueriesPerReq": 1,
+          "projectedMsAt0_5msRtt": 6.285,
+          "projectedMsAt2_0msRtt": 7.785
+        }
+      },
+      "manual_rulekeeper": {
+        "read_1hop_article": {
+          "count": 250,
+          "minMs": 0.285,
+          "meanMs": 0.66,
+          "meanUs": 659.946,
+          "p50Ms": 0.597,
+          "p95Ms": 1.086,
+          "p99Ms": 2.248,
+          "maxMs": 3.215,
+          "throughputRps": 1512,
+          "avgDbQueriesPerReq": 2.003,
+          "projectedMsAt0_5msRtt": 1.662,
+          "projectedMsAt2_0msRtt": 4.666
+        },
+        "read_2hop_comment": {
+          "count": 250,
+          "minMs": 0.192,
+          "meanMs": 0.499,
+          "meanUs": 498.618,
+          "p50Ms": 0.479,
+          "p95Ms": 0.781,
+          "p99Ms": 0.916,
+          "maxMs": 1.106,
+          "throughputRps": 2001,
+          "avgDbQueriesPerReq": 2.003,
+          "projectedMsAt0_5msRtt": 1.501,
+          "projectedMsAt2_0msRtt": 4.505
+        },
+        "read_3hop_reaction": {
+          "count": 250,
+          "minMs": 0.192,
+          "meanMs": 0.401,
+          "meanUs": 400.936,
+          "p50Ms": 0.38,
+          "p95Ms": 0.546,
+          "p99Ms": 0.715,
+          "maxMs": 3.189,
+          "throughputRps": 2487,
+          "avgDbQueriesPerReq": 4,
+          "projectedMsAt0_5msRtt": 2.401,
+          "projectedMsAt2_0msRtt": 8.401
+        },
+        "list_20_comments": {
+          "count": 150,
+          "minMs": 0.252,
+          "meanMs": 0.43,
+          "meanUs": 429.678,
+          "p50Ms": 0.442,
+          "p95Ms": 0.549,
+          "p99Ms": 0.67,
+          "maxMs": 1.311,
+          "throughputRps": 2321,
+          "avgDbQueriesPerReq": 21.005,
+          "projectedMsAt0_5msRtt": 10.933,
+          "projectedMsAt2_0msRtt": 42.44
+        },
+        "write_create_2hop": {
+          "count": 150,
+          "minMs": 0.362,
+          "meanMs": 0.633,
+          "meanUs": 633.135,
+          "p50Ms": 0.603,
+          "p95Ms": 0.793,
+          "p99Ms": 1.097,
+          "maxMs": 3.171,
+          "throughputRps": 1576,
+          "avgDbQueriesPerReq": 2,
+          "projectedMsAt0_5msRtt": 1.633,
+          "projectedMsAt2_0msRtt": 4.633
+        },
+        "write_update_2hop": {
+          "count": 150,
+          "minMs": 0.258,
+          "meanMs": 0.503,
+          "meanUs": 503.351,
+          "p50Ms": 0.509,
+          "p95Ms": 0.642,
+          "p99Ms": 0.704,
+          "maxMs": 1.161,
+          "throughputRps": 1982,
+          "avgDbQueriesPerReq": 3,
+          "projectedMsAt0_5msRtt": 2.003,
+          "projectedMsAt2_0msRtt": 6.503
+        },
+        "concurrent_8_read_2hop": {
+          "count": 320,
+          "minMs": 2.494,
+          "meanMs": 3.885,
+          "meanUs": 3884.806,
+          "p50Ms": 3.833,
+          "p95Ms": 5.049,
+          "p99Ms": 7.973,
+          "maxMs": 8.064,
+          "throughputRps": 2049,
+          "avgDbQueriesPerReq": 2,
+          "projectedMsAt0_5msRtt": 4.885,
+          "projectedMsAt2_0msRtt": 7.885
+        }
+      },
+      "dog_rulekeeper": {
+        "read_1hop_article": {
+          "count": 250,
+          "minMs": 0.284,
+          "meanMs": 0.596,
+          "meanUs": 595.945,
+          "p50Ms": 0.598,
+          "p95Ms": 0.827,
+          "p99Ms": 0.928,
+          "maxMs": 1.744,
+          "throughputRps": 1673,
+          "avgDbQueriesPerReq": 3,
+          "projectedMsAt0_5msRtt": 2.096,
+          "projectedMsAt2_0msRtt": 6.596
+        },
+        "read_2hop_comment": {
+          "count": 250,
+          "minMs": 0.249,
+          "meanMs": 0.567,
+          "meanUs": 567.437,
+          "p50Ms": 0.537,
+          "p95Ms": 0.81,
+          "p99Ms": 1.185,
+          "maxMs": 2.681,
+          "throughputRps": 1758,
+          "avgDbQueriesPerReq": 4,
+          "projectedMsAt0_5msRtt": 2.567,
+          "projectedMsAt2_0msRtt": 8.567
+        },
+        "read_3hop_reaction": {
+          "count": 250,
+          "minMs": 0.209,
+          "meanMs": 0.469,
+          "meanUs": 469.285,
+          "p50Ms": 0.467,
+          "p95Ms": 0.612,
+          "p99Ms": 0.666,
+          "maxMs": 2.623,
+          "throughputRps": 2126,
+          "avgDbQueriesPerReq": 5,
+          "projectedMsAt0_5msRtt": 2.969,
+          "projectedMsAt2_0msRtt": 10.469
+        },
+        "list_20_comments": {
+          "count": 150,
+          "minMs": 0.541,
+          "meanMs": 0.92,
+          "meanUs": 919.858,
+          "p50Ms": 0.877,
+          "p95Ms": 1.358,
+          "p99Ms": 1.625,
+          "maxMs": 2.371,
+          "throughputRps": 1085,
+          "avgDbQueriesPerReq": 61,
+          "projectedMsAt0_5msRtt": 31.42,
+          "projectedMsAt2_0msRtt": 122.92
+        },
+        "write_create_2hop": {
+          "count": 150,
+          "minMs": 0.414,
+          "meanMs": 0.648,
+          "meanUs": 647.881,
+          "p50Ms": 0.646,
+          "p95Ms": 0.851,
+          "p99Ms": 1.097,
+          "maxMs": 1.651,
+          "throughputRps": 1540,
+          "avgDbQueriesPerReq": 7,
+          "projectedMsAt0_5msRtt": 4.148,
+          "projectedMsAt2_0msRtt": 14.648
+        },
+        "write_update_2hop": {
+          "count": 150,
+          "minMs": 0.234,
+          "meanMs": 0.45,
+          "meanUs": 449.995,
+          "p50Ms": 0.398,
+          "p95Ms": 0.631,
+          "p99Ms": 0.728,
+          "maxMs": 1.763,
+          "throughputRps": 2217,
+          "avgDbQueriesPerReq": 8,
+          "projectedMsAt0_5msRtt": 4.45,
+          "projectedMsAt2_0msRtt": 16.45
+        },
+        "concurrent_8_read_2hop": {
+          "count": 320,
+          "minMs": 1.97,
+          "meanMs": 3.318,
+          "meanUs": 3317.684,
+          "p50Ms": 3.187,
+          "p95Ms": 4.393,
+          "p99Ms": 7.478,
+          "maxMs": 7.781,
+          "throughputRps": 2399,
+          "avgDbQueriesPerReq": 4,
+          "projectedMsAt0_5msRtt": 5.318,
+          "projectedMsAt2_0msRtt": 11.318
+        }
+      },
+      "k9db_native": {
+        "read_1hop_article": {
+          "count": 250,
+          "minMs": 0.268,
+          "meanMs": 0.403,
+          "meanUs": 403.233,
+          "p50Ms": 0.406,
+          "p95Ms": 0.535,
+          "p99Ms": 0.659,
+          "maxMs": 0.899,
+          "throughputRps": 2474,
+          "avgDbQueriesPerReq": 1,
+          "projectedMsAt0_5msRtt": 0.903,
+          "projectedMsAt2_0msRtt": 2.403
+        },
+        "read_2hop_comment": {
+          "count": 250,
+          "minMs": 0.246,
+          "meanMs": 0.442,
+          "meanUs": 442.318,
+          "p50Ms": 0.434,
+          "p95Ms": 0.61,
+          "p99Ms": 0.751,
+          "maxMs": 2.739,
+          "throughputRps": 2256,
+          "avgDbQueriesPerReq": 1,
+          "projectedMsAt0_5msRtt": 0.942,
+          "projectedMsAt2_0msRtt": 2.442
+        },
+        "read_3hop_reaction": {
+          "count": 250,
+          "minMs": 0.183,
+          "meanMs": 0.374,
+          "meanUs": 373.805,
+          "p50Ms": 0.378,
+          "p95Ms": 0.503,
+          "p99Ms": 0.631,
+          "maxMs": 0.759,
+          "throughputRps": 2668,
+          "avgDbQueriesPerReq": 1,
+          "projectedMsAt0_5msRtt": 0.874,
+          "projectedMsAt2_0msRtt": 2.374
+        },
+        "list_20_comments": {
+          "count": 150,
+          "minMs": 0.179,
+          "meanMs": 0.382,
+          "meanUs": 382.221,
+          "p50Ms": 0.349,
+          "p95Ms": 0.498,
+          "p99Ms": 0.596,
+          "maxMs": 2.533,
+          "throughputRps": 2610,
+          "avgDbQueriesPerReq": 1,
+          "projectedMsAt0_5msRtt": 0.882,
+          "projectedMsAt2_0msRtt": 2.382
+        },
+        "write_create_2hop": {
+          "count": 150,
+          "minMs": 0.254,
+          "meanMs": 0.421,
+          "meanUs": 421.034,
+          "p50Ms": 0.399,
+          "p95Ms": 0.557,
+          "p99Ms": 0.648,
+          "maxMs": 1.119,
+          "throughputRps": 2370,
+          "avgDbQueriesPerReq": 1,
+          "projectedMsAt0_5msRtt": 0.921,
+          "projectedMsAt2_0msRtt": 2.421
+        },
+        "write_update_2hop": {
+          "count": 150,
+          "minMs": 0.225,
+          "meanMs": 0.436,
+          "meanUs": 436.351,
+          "p50Ms": 0.452,
+          "p95Ms": 0.564,
+          "p99Ms": 0.599,
+          "maxMs": 0.634,
+          "throughputRps": 2287,
+          "avgDbQueriesPerReq": 1,
+          "projectedMsAt0_5msRtt": 0.936,
+          "projectedMsAt2_0msRtt": 2.436
+        },
+        "concurrent_8_read_2hop": {
+          "count": 320,
+          "minMs": 1.317,
+          "meanMs": 2.945,
+          "meanUs": 2944.791,
+          "p50Ms": 2.897,
+          "p95Ms": 4.962,
+          "p99Ms": 6.476,
+          "maxMs": 6.646,
+          "throughputRps": 2708,
+          "avgDbQueriesPerReq": 1,
+          "projectedMsAt0_5msRtt": 3.445,
+          "projectedMsAt2_0msRtt": 4.945
+        }
+      },
+      "k9db_plus_rulekeeper": {
+        "read_1hop_article": {
+          "count": 250,
+          "minMs": 0.174,
+          "meanMs": 0.367,
+          "meanUs": 367.364,
+          "p50Ms": 0.363,
+          "p95Ms": 0.485,
+          "p99Ms": 0.522,
+          "maxMs": 0.603,
+          "throughputRps": 2716,
+          "avgDbQueriesPerReq": 2,
+          "projectedMsAt0_5msRtt": 1.367,
+          "projectedMsAt2_0msRtt": 4.367
+        },
+        "read_2hop_comment": {
+          "count": 250,
+          "minMs": 0.198,
+          "meanMs": 0.413,
+          "meanUs": 413.244,
+          "p50Ms": 0.419,
+          "p95Ms": 0.53,
+          "p99Ms": 0.572,
+          "maxMs": 2.709,
+          "throughputRps": 2415,
+          "avgDbQueriesPerReq": 2,
+          "projectedMsAt0_5msRtt": 1.413,
+          "projectedMsAt2_0msRtt": 4.413
+        },
+        "read_3hop_reaction": {
+          "count": 250,
+          "minMs": 0.217,
+          "meanMs": 0.504,
+          "meanUs": 504.068,
+          "p50Ms": 0.391,
+          "p95Ms": 0.855,
+          "p99Ms": 3.363,
+          "maxMs": 6.507,
+          "throughputRps": 1980,
+          "avgDbQueriesPerReq": 2,
+          "projectedMsAt0_5msRtt": 1.504,
+          "projectedMsAt2_0msRtt": 4.504
+        },
+        "list_20_comments": {
+          "count": 150,
+          "minMs": 0.263,
+          "meanMs": 0.429,
+          "meanUs": 429.158,
+          "p50Ms": 0.366,
+          "p95Ms": 0.661,
+          "p99Ms": 1.042,
+          "maxMs": 2.109,
+          "throughputRps": 2325,
+          "avgDbQueriesPerReq": 1,
+          "projectedMsAt0_5msRtt": 0.929,
+          "projectedMsAt2_0msRtt": 2.429
+        },
+        "write_create_2hop": {
+          "count": 150,
+          "minMs": 0.198,
+          "meanMs": 0.459,
+          "meanUs": 459.063,
+          "p50Ms": 0.441,
+          "p95Ms": 0.654,
+          "p99Ms": 1.161,
+          "maxMs": 1.866,
+          "throughputRps": 2174,
+          "avgDbQueriesPerReq": 1,
+          "projectedMsAt0_5msRtt": 0.959,
+          "projectedMsAt2_0msRtt": 2.459
+        },
+        "write_update_2hop": {
+          "count": 150,
+          "minMs": 0.26,
+          "meanMs": 0.44,
+          "meanUs": 440.271,
+          "p50Ms": 0.419,
+          "p95Ms": 0.626,
+          "p99Ms": 0.833,
+          "maxMs": 1.106,
+          "throughputRps": 2266,
+          "avgDbQueriesPerReq": 1,
+          "projectedMsAt0_5msRtt": 0.94,
+          "projectedMsAt2_0msRtt": 2.44
+        },
+        "concurrent_8_read_2hop": {
+          "count": 320,
+          "minMs": 2.309,
+          "meanMs": 4.293,
+          "meanUs": 4293.058,
+          "p50Ms": 3.571,
+          "p95Ms": 6.469,
+          "p99Ms": 19.387,
+          "maxMs": 19.482,
+          "throughputRps": 1857,
+          "avgDbQueriesPerReq": 2,
+          "projectedMsAt0_5msRtt": 5.293,
+          "projectedMsAt2_0msRtt": 8.293
+        }
+      }
+    },
+    "comparisons": {
+      "read_1hop_article": {
+        "baselineMeanMs": 0.878,
+        "manualMeanMs": 0.66,
+        "dogMeanMs": 0.596,
+        "k9dbNativeMeanMs": 0.403,
+        "k9dbPlusRkMeanMs": 0.367,
+        "dogOverheadVsBaselinePct": -32.118,
+        "dogRatioVsK9dbNative": 1.479,
+        "dogRatioVsK9dbPlusRk": 1.624,
+        "dogDbQueries": 3,
+        "k9dbDbQueries": 1,
+        "projectedRatioAt0_5msRtt": 2.321,
+        "projectedRatioAt2_0msRtt": 2.745
+      },
+      "read_2hop_comment": {
+        "baselineMeanMs": 0.6,
+        "manualMeanMs": 0.499,
+        "dogMeanMs": 0.567,
+        "k9dbNativeMeanMs": 0.442,
+        "k9dbPlusRkMeanMs": 0.413,
+        "dogOverheadVsBaselinePct": -5.5,
+        "dogRatioVsK9dbNative": 1.283,
+        "dogRatioVsK9dbPlusRk": 1.373,
+        "dogDbQueries": 4,
+        "k9dbDbQueries": 1,
+        "projectedRatioAt0_5msRtt": 2.725,
+        "projectedRatioAt2_0msRtt": 3.508
+      },
+      "read_3hop_reaction": {
+        "baselineMeanMs": 0.492,
+        "manualMeanMs": 0.401,
+        "dogMeanMs": 0.469,
+        "k9dbNativeMeanMs": 0.374,
+        "k9dbPlusRkMeanMs": 0.504,
+        "dogOverheadVsBaselinePct": -4.675,
+        "dogRatioVsK9dbNative": 1.254,
+        "dogRatioVsK9dbPlusRk": 0.931,
+        "dogDbQueries": 5,
+        "k9dbDbQueries": 1,
+        "projectedRatioAt0_5msRtt": 3.397,
+        "projectedRatioAt2_0msRtt": 4.41
+      },
+      "list_20_comments": {
+        "baselineMeanMs": 0.51,
+        "manualMeanMs": 0.43,
+        "dogMeanMs": 0.92,
+        "k9dbNativeMeanMs": 0.382,
+        "k9dbPlusRkMeanMs": 0.429,
+        "dogOverheadVsBaselinePct": 80.392,
+        "dogRatioVsK9dbNative": 2.408,
+        "dogRatioVsK9dbPlusRk": 2.145,
+        "dogDbQueries": 61,
+        "k9dbDbQueries": 1,
+        "projectedRatioAt0_5msRtt": 35.624,
+        "projectedRatioAt2_0msRtt": 51.604
+      },
+      "write_create_2hop": {
+        "baselineMeanMs": 0.668,
+        "manualMeanMs": 0.633,
+        "dogMeanMs": 0.648,
+        "k9dbNativeMeanMs": 0.421,
+        "k9dbPlusRkMeanMs": 0.459,
+        "dogOverheadVsBaselinePct": -2.994,
+        "dogRatioVsK9dbNative": 1.539,
+        "dogRatioVsK9dbPlusRk": 1.412,
+        "dogDbQueries": 7,
+        "k9dbDbQueries": 1,
+        "projectedRatioAt0_5msRtt": 4.504,
+        "projectedRatioAt2_0msRtt": 6.05
+      },
+      "write_update_2hop": {
+        "baselineMeanMs": 0.556,
+        "manualMeanMs": 0.503,
+        "dogMeanMs": 0.45,
+        "k9dbNativeMeanMs": 0.436,
+        "k9dbPlusRkMeanMs": 0.44,
+        "dogOverheadVsBaselinePct": -19.065,
+        "dogRatioVsK9dbNative": 1.032,
+        "dogRatioVsK9dbPlusRk": 1.023,
+        "dogDbQueries": 8,
+        "k9dbDbQueries": 1,
+        "projectedRatioAt0_5msRtt": 4.754,
+        "projectedRatioAt2_0msRtt": 6.753
+      },
+      "concurrent_8_read_2hop": {
+        "baselineMeanMs": 5.785,
+        "manualMeanMs": 3.885,
+        "dogMeanMs": 3.318,
+        "k9dbNativeMeanMs": 2.945,
+        "k9dbPlusRkMeanMs": 4.293,
+        "dogOverheadVsBaselinePct": -42.645,
+        "dogRatioVsK9dbNative": 1.127,
+        "dogRatioVsK9dbPlusRk": 0.773,
+        "dogDbQueries": 4,
+        "k9dbDbQueries": 1,
+        "projectedRatioAt0_5msRtt": 1.544,
+        "projectedRatioAt2_0msRtt": 2.289
+      }
+    }
+  },
+  "inProcess": {
+    "read_1hop_article": {
+      "baselineUs": 1.329,
+      "manualRkUs": 8.705,
+      "dogRkUs": 12.262,
+      "k9dbNativeUs": 1.19,
+      "k9dbPlusRkUs": 5.517,
+      "dogVsBaselineX": 9.226,
+      "dogVsK9dbNativeX": 10.304,
+      "dogVsK9dbPlusRkX": 2.223
+    },
+    "read_2hop_comment": {
+      "baselineUs": 0.575,
+      "manualRkUs": 5.714,
+      "dogRkUs": 11.2,
+      "k9dbNativeUs": 0.889,
+      "k9dbPlusRkUs": 2.043,
+      "dogVsBaselineX": 19.478,
+      "dogVsK9dbNativeX": 12.598,
+      "dogVsK9dbPlusRkX": 5.482
+    },
+    "read_3hop_reaction": {
+      "baselineUs": 0.287,
+      "manualRkUs": 1.963,
+      "dogRkUs": 9.168,
+      "k9dbNativeUs": 0.715,
+      "k9dbPlusRkUs": 2.979,
+      "dogVsBaselineX": 31.944,
+      "dogVsK9dbNativeX": 12.822,
+      "dogVsK9dbPlusRkX": 3.078
+    }
+  },
+  "scaling": {
+    "hopScaling": {
+      "hops_1": {
+        "dogResolveMeanMs": 0.009,
+        "dogDbLookups": 1,
+        "k9dbReadMeanMs": 0.002,
+        "k9dbDbLookups": 1,
+        "cpuRatioDogVsK9db": 4.5,
+        "projectedRatioAt0_5msRtt": 1.014
+      },
+      "hops_2": {
+        "dogResolveMeanMs": 0.007,
+        "dogDbLookups": 2,
+        "k9dbReadMeanMs": 0.001,
+        "k9dbDbLookups": 1,
+        "cpuRatioDogVsK9db": 7,
+        "projectedRatioAt0_5msRtt": 2.01
+      },
+      "hops_3": {
+        "dogResolveMeanMs": 0.009,
+        "dogDbLookups": 3,
+        "k9dbReadMeanMs": 0.001,
+        "k9dbDbLookups": 1,
+        "cpuRatioDogVsK9db": 9,
+        "projectedRatioAt0_5msRtt": 3.012
+      },
+      "hops_4": {
+        "dogResolveMeanMs": 0.01,
+        "dogDbLookups": 4,
+        "k9dbReadMeanMs": 0,
+        "k9dbDbLookups": 1,
+        "cpuRatioDogVsK9db": 100,
+        "projectedRatioAt0_5msRtt": 4.02
+      },
+      "hops_5": {
+        "dogResolveMeanMs": 0.009,
+        "dogDbLookups": 5,
+        "k9dbReadMeanMs": 0,
+        "k9dbDbLookups": 1,
+        "cpuRatioDogVsK9db": 90,
+        "projectedRatioAt0_5msRtt": 5.018
+      }
+    },
+    "listScaling": {
+      "records_1": {
+        "dogListMeanMs": 0.009,
+        "dogDbLookups": 3,
+        "k9dbScanMeanMs": 0.001,
+        "k9dbDbLookups": 1,
+        "cpuRatioDogVsK9db": 9,
+        "projectedRatioAt0_5msRtt": 3.012
+      },
+      "records_10": {
+        "dogListMeanMs": 0.078,
+        "dogDbLookups": 30,
+        "k9dbScanMeanMs": 0.003,
+        "k9dbDbLookups": 1,
+        "cpuRatioDogVsK9db": 26,
+        "projectedRatioAt0_5msRtt": 29.976
+      },
+      "records_25": {
+        "dogListMeanMs": 0.207,
+        "dogDbLookups": 75,
+        "k9dbScanMeanMs": 0.007,
+        "k9dbDbLookups": 1,
+        "cpuRatioDogVsK9db": 29.571,
+        "projectedRatioAt0_5msRtt": 74.373
+      },
+      "records_50": {
+        "dogListMeanMs": 0.38,
+        "dogDbLookups": 150,
+        "k9dbScanMeanMs": 0.015,
+        "k9dbDbLookups": 1,
+        "cpuRatioDogVsK9db": 25.333,
+        "projectedRatioAt0_5msRtt": 146.369
+      },
+      "records_100": {
+        "dogListMeanMs": 0.764,
+        "dogDbLookups": 300,
+        "k9dbScanMeanMs": 0.013,
+        "k9dbDbLookups": 1,
+        "cpuRatioDogVsK9db": 58.769,
+        "projectedRatioAt0_5msRtt": 293.887
+      }
+    },
+    "gdprSar": {
+      "corpusUsers": 200,
+      "corpusTotalDocs": 4200,
+      "gdprGet": {
+        "dogScanMeanMs": 0.899,
+        "k9dbShardMeanMs": 0.007,
+        "ratioDogVsK9db": 128.429
+      },
+      "gdprForget": {
+        "dogCascadeMeanMs": 0.964,
+        "k9dbShardForgetMeanMs": 0.048,
+        "ratioDogVsK9db": 20.083
+      }
+    }
+  },
+  "developerEffort": {
+    "blogModels": {
+      "originalRuleKeeperModelLines": 141,
+      "dogModelLines": 135,
+      "annotateOwnershipCalls": 2,
+      "annotationLinesPerEdge": 4
+    },
+    "automationYield": {
+      "manualPolicyConfigEntries": 61,
+      "autoGeneratedRegoLines": 81,
+      "autoGeneratedSarManifestLines": 70,
+      "multiHopPathsAutoInferred": 9
+    },
+    "qualitativeComparison": [
+      {
+        "system": "Baseline MERN",
+        "ownershipLinesRequired": 0,
+        "transitiveSupport": "Manual in every route handler",
+        "gdprEnforcement": "None",
+        "schemaChangeEffort": "High (audit all routes)",
+        "migrationCost": "None (already Mongoose)"
+      },
+      {
+        "system": "Manual RuleKeeper",
+        "ownershipLinesRequired": "O(collections * endpoints) JSON + custom hooks for >=2 hops",
+        "transitiveSupport": "Unsupported natively (1-hop personal_data_tables only)",
+        "gdprEnforcement": "Access Control + Consent + Purpose + Minimization",
+        "schemaChangeEffort": "Medium-High (update data.json + custom multi-hop hooks)",
+        "migrationCost": "Low (Mongoose plugin)"
+      },
+      {
+        "system": "DOG + RuleKeeper",
+        "ownershipLinesRequired": "2 annotateOwnership() calls (~8 LOC) for Blog",
+        "transitiveSupport": "Automatic (recursive DOG inference across arbitrary hops)",
+        "gdprEnforcement": "Full RuleKeeper WASM/Rego + SAR manifests + transactional writes",
+        "schemaChangeEffort": "Low (annotate new edge once; DOG re-infers paths)",
+        "migrationCost": "Low (drop-in Mongoose schema annotation + bridge)"
+      },
+      {
+        "system": "K9db",
+        "ownershipLinesRequired": "SQL DDL OWNED_BY / ACCESSED_BY / ON DELETE clauses",
+        "transitiveSupport": "Automatic (incremental dataflow views & shards)",
+        "gdprEnforcement": "Ownership isolation + SAR GET/FORGET (no purpose/consent Rego)",
+        "schemaChangeEffort": "Low (DDL change + shard rebuild)",
+        "migrationCost": "Very High for MERN (replace MongoDB/Mongoose with MySQL/K9db)"
+      }
+    ]
+  }
+}
