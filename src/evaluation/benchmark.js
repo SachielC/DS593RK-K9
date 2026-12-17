@@ -236,7 +236,21 @@ function runOfflineBenchmarks() {
 // 2. End-to-End Express HTTP Benchmark across 5 Systems
 // ---------------------------------------------------------------------------
 
-function seedBenchmarkCorpus() {
+const BENCH_USER_COUNT = 1000;
+
+function createBenchmarkPolicyData(numBenchUsers = BENCH_USER_COUNT) {
+  const data = createEvaluationPolicyData();
+  for (let i = 0; i < numBenchUsers; i++) {
+    const p = `bench-${i}`;
+    const ent = `entity-bench-${i}`;
+    data.principals[p] = { entity: ent, role: 'member' };
+    data.entities[ent] = { roles: ['Data Subject'] };
+    data.consents[ent] = { purposes: ['blog_core'] };
+  }
+  return data;
+}
+
+function seedBenchmarkCorpus(numBenchUsers = BENCH_USER_COUNT) {
   const store = seedEvaluationStore();
   // Dedicated benchmark article + 20 valid comments owned by Alice (both directly & transitively)
   store.insertSync('Article', {
@@ -259,6 +273,41 @@ function seedBenchmarkCorpus() {
     emoji: '+1',
     comment: 'bench-cmt-0'
   });
+
+  // Scale synthetic userbase to 1,000 additional users (16,000 extra docs:
+  // 1,000 Users + 5,000 Articles + 10,000 Comments + 1,000 Reactions = 17,000 docs)
+  for (let u = 0; u < numBenchUsers; u++) {
+    const uid = `u-bench-${u}`;
+    store.insertSync('User', {
+      _id: uid,
+      username: `bench${u}`,
+      rulekeeperEntity: `entity-bench-${u}`
+    });
+    for (let a = 0; a < 5; a++) {
+      const aid = `art-bench-${u}-${a}`;
+      store.insertSync('Article', {
+        _id: aid,
+        slug: aid,
+        title: `Bench Article ${u}-${a}`,
+        body: `Article body ${u}-${a}`,
+        author: uid
+      });
+      for (let c = 0; c < 2; c++) {
+        const cid = `cmt-bench-${u}-${a}-${c}`;
+        store.insertSync('Comment', {
+          _id: cid,
+          body: `Comment ${u}-${a}-${c}`,
+          author: uid,
+          article: aid
+        });
+      }
+    }
+    store.insertSync('Reaction', {
+      _id: `rxn-bench-${u}-0`,
+      emoji: '+1',
+      comment: `cmt-bench-${u}-0-0`
+    });
+  }
 
   // Build matching K9dbFacsimile populated with valid (non-dangling) records
   const k9db = new K9dbFacsimile({ subjectModel: 'User' });
@@ -309,7 +358,7 @@ function createExpressAppForMode(mode, { store, k9db, descriptorsByModel, policy
   // as in original RuleKeeper's Comment.js), and requires custom manual lookups for 3-hop Reaction.
   let manualPolicyManager = policyManager;
   if (mode === 'manual_rulekeeper') {
-    const manualData = createEvaluationPolicyData();
+    const manualData = createBenchmarkPolicyData();
     manualData.personal_data_tables = manualData.personal_data_tables.map(t =>
       t.table === 'comments' ? { table: 'comments', column: 'author' } : t
     );
@@ -602,8 +651,11 @@ function httpCall(agent, port, method, reqPath, headers, bodyStr) {
 
 async function runHttpBenchmarks() {
   const jwtSecret = 'benchmark-secret-key-at-least-32-bytes-long!';
-  const token = jwt.sign({ uid: 'u-alice' }, jwtSecret, { subject: 'alice', expiresIn: '1h' });
-  const policyManager = createConfiguredPolicyManager();
+  const aliceToken = jwt.sign({ uid: 'u-alice' }, jwtSecret, { subject: 'alice', expiresIn: '1h' });
+  const benchTokens = Array.from({ length: BENCH_USER_COUNT }, (_, i) =>
+    jwt.sign({ uid: `u-bench-${i}` }, jwtSecret, { subject: `bench-${i}`, expiresIn: '1h' })
+  );
+  const policyManager = new LocalPolicyManager(createBenchmarkPolicyData());
 
   const modes = [
     'baseline_mern',
@@ -614,19 +666,58 @@ async function runHttpBenchmarks() {
   ];
 
   const workloads = [
-    { name: 'read_1hop_article', method: 'GET', path: '/articles/art-alice-1', iterations: 250, concurrency: 1 },
-    { name: 'read_2hop_comment', method: 'GET', path: '/comments/cmt-alice-1', iterations: 250, concurrency: 1 },
-    { name: 'read_3hop_reaction', method: 'GET', path: '/reactions/bench-rxn-0', iterations: 250, concurrency: 1 },
-    { name: 'list_20_comments', method: 'GET', path: '/comments', iterations: 150, concurrency: 1 },
-    { name: 'write_create_2hop', method: 'POST', path: '/comments', body: { article: 'art-alice-1', body: 'bench' }, iterations: 150, concurrency: 1 },
-    { name: 'write_update_2hop', method: 'PUT', path: '/comments/cmt-alice-1', body: { body: 'updated' }, iterations: 150, concurrency: 1 },
-    { name: 'concurrent_8_read_2hop', method: 'GET', path: '/comments/cmt-alice-1', iterations: 320, concurrency: 8 }
+    {
+      name: 'read_1hop_article', method: 'GET', iterations: 250, concurrency: 1,
+      reqFor: seq => ({ path: `/articles/art-bench-${seq % BENCH_USER_COUNT}-0`, token: benchTokens[seq % BENCH_USER_COUNT] })
+    },
+    {
+      name: 'read_2hop_comment', method: 'GET', iterations: 250, concurrency: 1,
+      reqFor: seq => ({ path: `/comments/cmt-bench-${seq % BENCH_USER_COUNT}-0-0`, token: benchTokens[seq % BENCH_USER_COUNT] })
+    },
+    {
+      name: 'read_3hop_reaction', method: 'GET', iterations: 250, concurrency: 1,
+      reqFor: seq => ({ path: `/reactions/rxn-bench-${seq % BENCH_USER_COUNT}-0`, token: benchTokens[seq % BENCH_USER_COUNT] })
+    },
+    {
+      name: 'list_20_comments', method: 'GET', iterations: 150, concurrency: 1,
+      reqFor: () => ({ path: '/comments', token: aliceToken })
+    },
+    {
+      name: 'write_create_2hop', method: 'POST', iterations: 150, concurrency: 1,
+      reqFor: seq => ({
+        path: '/comments',
+        token: benchTokens[seq % BENCH_USER_COUNT],
+        body: { article: `art-bench-${seq % BENCH_USER_COUNT}-0`, body: 'bench' }
+      })
+    },
+    {
+      name: 'write_update_2hop', method: 'PUT', iterations: 150, concurrency: 1,
+      reqFor: seq => ({
+        path: `/comments/cmt-bench-${seq % BENCH_USER_COUNT}-0-0`,
+        token: benchTokens[seq % BENCH_USER_COUNT],
+        body: { body: 'updated' }
+      })
+    },
+    {
+      name: 'concurrent_8_read_2hop', method: 'GET', iterations: 320, concurrency: 8,
+      reqFor: seq => ({ path: `/comments/cmt-bench-${seq % BENCH_USER_COUNT}-0-0`, token: benchTokens[seq % BENCH_USER_COUNT] })
+    }
   ];
 
   const byMode = {};
+  let corpusStats = null;
 
   for (const mode of modes) {
     const corpus = seedBenchmarkCorpus();
+    if (!corpusStats) {
+      let totalDocs = 0;
+      for (const col of corpus.store.collections.values()) totalDocs += col.size;
+      corpusStats = {
+        syntheticDataSubjects: corpus.store.collections.get('User').size,
+        totalPrincipals: Object.keys(policyManager.data.principals).length,
+        totalDocuments: totalDocs
+      };
+    }
     const app = createExpressAppForMode(mode, { ...corpus, policyManager, jwtSecret });
     const server = await new Promise((resolve, reject) => {
       const s = app.listen(0, '127.0.0.1', () => resolve(s));
@@ -634,10 +725,6 @@ async function runHttpBenchmarks() {
     });
     const port = server.address().port;
     const agent = new http.Agent({ keepAlive: true, maxSockets: 16 });
-    const headers = {
-      Authorization: `Bearer ${token}`,
-      'Content-Type': 'application/json'
-    };
 
     byMode[mode] = {};
     try {
@@ -645,10 +732,15 @@ async function runHttpBenchmarks() {
         corpus.store.resetQueryCount();
         corpus.k9db.resetStorageOps();
 
-        const bodyStr = w.body ? JSON.stringify(w.body) : null;
         const warmupCount = 40;
+        let seq = 0;
         const stats = await benchAsync(async () => {
-          const status = await httpCall(agent, port, w.method, w.path, headers, bodyStr);
+          const { path: reqPath, token, body } = w.reqFor(seq++);
+          const bodyStr = body ? JSON.stringify(body) : null;
+          const status = await httpCall(agent, port, w.method, reqPath, {
+            Authorization: `Bearer ${token}`,
+            'Content-Type': 'application/json'
+          }, bodyStr);
           if (status >= 400) {
             throw new Error(`Unexpected status ${status} on ${mode} ${w.name}`);
           }
@@ -698,7 +790,7 @@ async function runHttpBenchmarks() {
     };
   }
 
-  return { byMode, comparisons };
+  return { corpusStats, byMode, comparisons };
 }
 
 // ---------------------------------------------------------------------------
@@ -706,8 +798,8 @@ async function runHttpBenchmarks() {
 // ---------------------------------------------------------------------------
 
 async function runInProcessBenchmarks() {
-  const policyManager = createConfiguredPolicyManager();
-  const manualData = createEvaluationPolicyData();
+  const policyManager = new LocalPolicyManager(createBenchmarkPolicyData());
+  const manualData = createBenchmarkPolicyData();
   manualData.personal_data_tables = manualData.personal_data_tables.map(t =>
     t.table === 'comments' ? { table: 'comments', column: 'author' } : t
   );
@@ -720,9 +812,18 @@ async function runInProcessBenchmarks() {
   const toEntityId = async ({ model, id }) => (await store.findById(model, id))?.rulekeeperEntity;
 
   const ops = [
-    { name: 'read_1hop_article', collection: 'Article', id: 'art-alice-1', table: 'articles', op: 'GET /articles/:id' },
-    { name: 'read_2hop_comment', collection: 'Comment', id: 'cmt-alice-1', table: 'comments', op: 'GET /comments/:id' },
-    { name: 'read_3hop_reaction', collection: 'Reaction', id: 'bench-rxn-0', table: 'reactions', op: 'GET /reactions/:id' }
+    {
+      name: 'read_1hop_article', collection: 'Article', table: 'articles', op: 'GET /articles/:id',
+      targetFor: seq => ({ id: `art-bench-${seq % BENCH_USER_COUNT}-0`, principal: `bench-${seq % BENCH_USER_COUNT}`, uid: `u-bench-${seq % BENCH_USER_COUNT}` })
+    },
+    {
+      name: 'read_2hop_comment', collection: 'Comment', table: 'comments', op: 'GET /comments/:id',
+      targetFor: seq => ({ id: `cmt-bench-${seq % BENCH_USER_COUNT}-0-0`, principal: `bench-${seq % BENCH_USER_COUNT}`, uid: `u-bench-${seq % BENCH_USER_COUNT}` })
+    },
+    {
+      name: 'read_3hop_reaction', collection: 'Reaction', table: 'reactions', op: 'GET /reactions/:id',
+      targetFor: seq => ({ id: `rxn-bench-${seq % BENCH_USER_COUNT}-0`, principal: `bench-${seq % BENCH_USER_COUNT}`, uid: `u-bench-${seq % BENCH_USER_COUNT}` })
+    }
   ];
 
   const results = {};
@@ -730,53 +831,58 @@ async function runInProcessBenchmarks() {
     const iter = 600;
     const warm = 80;
 
+    let s1 = 0;
     const baseline = await benchAsync(async () => {
-      await store.findById(item.collection, item.id);
+      const t = item.targetFor(s1++);
+      await store.findById(item.collection, t.id);
     }, { warmup: warm, iterations: iter });
 
+    let s2 = 0;
     const manual = await benchAsync(async () => {
-      const doc = await store.findById(item.collection, item.id);
+      const t = item.targetFor(s2++);
+      const doc = await store.findById(item.collection, t.id);
       if (item.collection === 'Reaction') {
-        manualPolicyManager.evaluateAccessControl('alice', item.op);
+        manualPolicyManager.evaluateAccessControl(t.principal, item.op);
         const c = await store.findById('Comment', doc.comment);
         const a = await store.findById('Article', c.article);
         const u = await store.findById('User', a.author);
-        manualPolicyManager.evaluateDataTransferControl('alice', item.op, collectFlatKeys(doc), item.table, { key: 'principal', list: [u.rulekeeperEntity] });
+        manualPolicyManager.evaluateDataTransferControl(t.principal, item.op, collectFlatKeys(doc), item.table, { key: 'principal', list: [u.rulekeeperEntity] });
       } else {
         await manualMw.evaluateQuery({
-          principal: 'alice', operation: item.op, collection: item.collection, table: item.table, records: doc, filter: { _id: doc._id }
+          principal: t.principal, operation: item.op, collection: item.collection, table: item.table, records: doc, filter: { _id: doc._id }
         });
       }
     }, { warmup: warm, iterations: iter });
 
-    const dogAuth = recordPolicy.authorizeOperation(
-      { principal: 'alice', operation: item.op },
-      { collection: { name: item.table } },
-      { mongooseCollection: { name: item.table } }
-    );
     const descs = descriptorsByModel.get(item.collection);
+    let s3 = 0;
     const dog = await benchAsync(async () => {
+      const t = item.targetFor(s3++);
       const auth = recordPolicy.authorizeOperation(
-        { principal: 'alice', operation: item.op },
+        { principal: t.principal, operation: item.op },
         { collection: { name: item.table } },
         { mongooseCollection: { name: item.table } }
       );
-      const doc = await store.findById(item.collection, item.id);
+      const doc = await store.findById(item.collection, t.id);
       await recordPolicy.authorizeRecord({
-        authorization: auth || dogAuth, model: item.collection, document: doc, descriptors: descs, findById, toEntityId
+        authorization: auth, model: item.collection, document: doc, descriptors: descs, findById, toEntityId
       });
     }, { warmup: warm, iterations: iter });
 
+    let s4 = 0;
     const k9Native = await benchAsync(async () => {
-      await k9db.getById(item.collection, item.id, 'u-alice');
+      const t = item.targetFor(s4++);
+      await k9db.getById(item.collection, t.id, t.uid);
     }, { warmup: warm, iterations: iter });
 
+    let s5 = 0;
     const k9PlusRk = await benchAsync(async () => {
-      policyManager.evaluateAccessControl('alice', item.op);
-      const hit = await k9db.getById(item.collection, item.id, 'u-alice');
+      const t = item.targetFor(s5++);
+      policyManager.evaluateAccessControl(t.principal, item.op);
+      const hit = await k9db.getById(item.collection, t.id, t.uid);
       const u = await k9db.getById('User', hit.owners[0]);
       policyManager.evaluateDataTransferControl(
-        'alice', item.op, collectFlatKeys(hit.doc), item.table, { key: 'principal', list: [u.doc.rulekeeperEntity] }
+        t.principal, item.op, collectFlatKeys(hit.doc), item.table, { key: 'principal', list: [u.doc.rulekeeperEntity] }
       );
     }, { warmup: warm, iterations: iter });
 
@@ -1042,7 +1148,8 @@ function printBenchmarkReport(report, outPath) {
     console.log(`  DAG   ${k.padEnd(10)}    mean: ${String(v.meanMs).padEnd(7)} ms (p95: ${v.p95Ms} ms)`);
   }
 
-  console.log('\n2. END-TO-END HTTP LATENCY COMPARISON (Express Keep-Alive over 127.0.0.1)');
+  const cs = report.http.corpusStats;
+  console.log(`\n2. END-TO-END HTTP LATENCY COMPARISON (Express Keep-Alive over 127.0.0.1${cs ? `, ${cs.syntheticDataSubjects} users / ${cs.totalDocuments} docs` : ''})`);
   console.log('Workload               | Base MERN | Manual RK | DOG + RK  | K9db Native | K9db + RK | DOG/K9db | DOG DB Ops | K9db DB Ops | Proj@0.5ms Ratio');
   console.log('-----------------------|-----------|-----------|-----------|-------------|-----------|----------|------------|-------------|-----------------');
   for (const [wName, c] of Object.entries(report.http.comparisons)) {

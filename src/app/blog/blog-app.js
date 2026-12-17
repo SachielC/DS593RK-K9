@@ -4,7 +4,9 @@ const { AsyncLocalStorage } = require('node:async_hooks');
 const express = require('express');
 const jwt = require('jsonwebtoken');
 const { DOGBuilder } = require('../../dog/DOGBuilder');
+/// No Need for database migration since we are only adapting the DOG
 const { inferOwners } = require('../../dog/OwnershipInference');
+///
 const { createRuleKeeperReadMiddleware } = require('../../integration/RuleKeeperReadMiddleware');
 const { createRuleKeeperWriteService } = require('../../integration/RuleKeeperWriteService');
 const { descriptorsFromLocalDOG } = require('../../resolver/adapters/LocalDOGAdapter');
@@ -47,9 +49,13 @@ function createBlogApp({ mongoose, policyManager, jwtSecret }) {
   const Comment = createCommentModel(mongoose, readPlugin);
   const graph = new DOGBuilder(mongoose).build();
   for (const { modelName } of [Article, Comment]) {
+
+    /////////////////////////THE MEAT///////////////////////////// Owner Inference with DORK
     const paths = inferOwners(graph, modelName);
     descriptors.set(modelName, descriptorsFromLocalDOG(modelName, paths, new Set([User.modelName])));
   }
+      /////////////////////AND POTATOES////////////////////////// 
+
 
   const createWrites = (model, endpoints) => createRuleKeeperWriteService({
     model, operations: endpoints, policyManager, getContext, getDescriptors, createLookup, returnDocument: true,

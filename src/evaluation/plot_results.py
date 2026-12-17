@@ -43,33 +43,8 @@ COLORS = {
 
 
 def plot_latency_comparison():
-    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(11, 4.2), dpi=180)
+    fig, ax = plt.subplots(figsize=(6.2, 3.8), dpi=200)
 
-    # Panel A: Pure in-process enforcement latency (microseconds)
-    ops = ["read_1hop_article", "read_2hop_comment", "read_3hop_reaction"]
-    labels = ["1-Hop\nArticle", "2-Hop\nComment", "3-Hop\nReaction"]
-    x = np.arange(len(ops))
-    w = 0.2
-
-    in_proc = bench["inProcess"]
-    vals_base = [in_proc[k]["baselineUs"] for k in ops]
-    vals_man = [in_proc[k]["manualRkUs"] for k in ops]
-    vals_dog = [in_proc[k]["dogRkUs"] for k in ops]
-    vals_k9 = [in_proc[k]["k9dbNativeUs"] for k in ops]
-
-    ax1.bar(x - 1.5 * w, vals_base, w, label="Baseline MERN", color=COLORS["baseline"])
-    ax1.bar(x - 0.5 * w, vals_man, w, label="Manual RK", color=COLORS["manual"])
-    ax1.bar(x + 0.5 * w, vals_dog, w, label="DOG + RK", color=COLORS["dog"])
-    ax1.bar(x + 1.5 * w, vals_k9, w, label="K9db Native", color=COLORS["k9"])
-
-    ax1.set_title("Pure In-Process Enforcement Latency")
-    ax1.set_ylabel("Mean Latency (us)")
-    ax1.set_xticks(x)
-    ax1.set_xticklabels(labels)
-    ax1.set_ylim(0, max(vals_dog) * 1.2)
-    ax1.legend(frameon=False, fontsize=8, loc="upper right")
-
-    # Panel B: Projected HTTP Latency at 0.5 ms DB RTT (point reads & writes)
     http_ops = [
         ("read_1hop_article", "1-Hop\nRead"),
         ("read_2hop_comment", "2-Hop\nRead"),
@@ -77,35 +52,38 @@ def plot_latency_comparison():
         ("write_create_2hop", "Create\n2-Hop"),
         ("write_update_2hop", "Update\n2-Hop"),
     ]
-    x2 = np.arange(len(http_ops))
-    w2 = 0.25
+    x = np.arange(len(http_ops))
+    w = 0.2
     by_mode = bench["http"]["byMode"]
 
     h_base = [by_mode["baseline_mern"][k]["projectedMsAt0_5msRtt"] for k, _ in http_ops]
-    h_dog = [by_mode["dog_rulekeeper"][k]["projectedMsAt0_5msRtt"] for k, _ in http_ops]
+    h_man = [by_mode["manual_rulekeeper"][k]["projectedMsAt0_5msRtt"] for k, _ in http_ops]
+    h_dork = [by_mode["dog_rulekeeper"][k]["projectedMsAt0_5msRtt"] for k, _ in http_ops]
     h_k9 = [by_mode["k9db_native"][k]["projectedMsAt0_5msRtt"] for k, _ in http_ops]
 
-    b1 = ax2.bar(x2 - w2, h_base, w2, label="Baseline MERN", color=COLORS["baseline"])
-    b2 = ax2.bar(x2, h_dog, w2, label="DOG + RK", color=COLORS["dog"])
-    b3 = ax2.bar(x2 + w2, h_k9, w2, label="K9db Native", color=COLORS["k9"])
+    ax.bar(x - 1.5 * w, h_base, w, label="Baseline MERN", color=COLORS["baseline"])
+    ax.bar(x - 0.5 * w, h_man, w, label="Manual RuleKeeper", color=COLORS["manual"])
+    b_dork = ax.bar(x + 0.5 * w, h_dork, w, label="DORK", color=COLORS["dog"])
+    ax.bar(x + 1.5 * w, h_k9, w, label="K9DB Native", color=COLORS["k9"])
 
-    for bar in b2:
-        ax2.text(
+    for bar in b_dork:
+        ax.text(
             bar.get_x() + bar.get_width() / 2,
             bar.get_height() + 0.08,
-            f"{bar.get_height():.1f}",
+            f"{bar.get_height():.2f}",
             ha="center",
             va="bottom",
             fontsize=8,
+            fontweight="bold",
             color=COLORS["dog"],
         )
 
-    ax2.set_title("HTTP Request Latency (0.5 ms DB RTT)")
-    ax2.set_ylabel("Projected Latency (ms)")
-    ax2.set_xticks(x2)
-    ax2.set_xticklabels([lbl for _, lbl in http_ops])
-    ax2.set_ylim(0, max(h_dog) * 1.2)
-    ax2.legend(frameon=False, fontsize=8, loc="upper left")
+    ax.set_title("HTTP Request Latency (0.5 ms DB RTT)")
+    ax.set_ylabel("Projected Latency (ms)")
+    ax.set_xticks(x)
+    ax.set_xticklabels([lbl for _, lbl in http_ops])
+    ax.set_ylim(0, max(h_dork) * 1.24)
+    ax.legend(frameon=False, fontsize=8.5, loc="upper left", ncol=2)
 
     fig.tight_layout()
     fig.savefig(FIG_DIR / "latency_comparison.png", bbox_inches="tight")

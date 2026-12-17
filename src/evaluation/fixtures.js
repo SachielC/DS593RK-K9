@@ -53,8 +53,13 @@ class AsyncDocumentStore {
   async find(collection, filter = {}) {
     this.queryCount++;
     if (this.ioDelayUs > 0) await waitUs(this.ioDelayUs);
+    const col = this._col(collection);
+    if (filter && typeof filter._id === 'string') {
+      const doc = col.get(filter._id);
+      return doc && matchesFilter(doc, filter) ? [{ ...doc }] : [];
+    }
     const results = [];
-    for (const doc of this._col(collection).values()) {
+    for (const doc of col.values()) {
       if (matchesFilter(doc, filter)) results.push({ ...doc });
     }
     return results;
@@ -63,8 +68,13 @@ class AsyncDocumentStore {
   async queryProjected(collection, filter = {}, field) {
     this.queryCount++;
     if (this.ioDelayUs > 0) await waitUs(this.ioDelayUs);
+    const col = this._col(collection);
+    if (filter && typeof filter._id === 'string') {
+      const doc = col.get(filter._id);
+      return doc && matchesFilter(doc, filter) ? [{ [field]: doc[field] }] : [];
+    }
     const results = [];
-    for (const doc of this._col(collection).values()) {
+    for (const doc of col.values()) {
       if (matchesFilter(doc, filter)) {
         results.push({ [field]: doc[field] });
       }
