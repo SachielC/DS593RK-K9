@@ -1,18 +1,5 @@
 'use strict';
 
-/**
- * benchmark.js
- * Comprehensive latency, throughput, scaling, and developer-effort benchmark
- * comparing:
- *   1. Baseline MERN (Express + JWT + unguarded store)
- *   2. Manual RuleKeeper (1-hop personal_data_tables + NodeCache + Rego policy)
- *   3. DOG + RuleKeeper (DOGBuilder + OwnerResolver + RuleKeeperRecordPolicy)
- *   4. K9db Facsimile (Native sharded-by-owner + O(1) incremental index)
- *   5. K9db Facsimile + RuleKeeper Policy (K9db shard ownership + Rego consent/minimization)
- *
- * Run with: node src/evaluation/benchmark.js
- */
-
 const fs = require('node:fs');
 const path = require('node:path');
 const http = require('node:http');
@@ -40,10 +27,6 @@ const { LocalPolicyManager } = require('./policy-engine');
 const { createManualRuleKeeperMiddleware, collectFlatKeys } = require('./manual-baseline');
 const { K9dbFacsimile } = require('./k9db-facsimile');
 const { measureDeveloperEffort } = require('./developer-effort');
-
-// ---------------------------------------------------------------------------
-// Statistics helpers
-// ---------------------------------------------------------------------------
 
 function computeStats(samplesNs, totalWallNs = null) {
   const sorted = [...samplesNs].sort((a, b) => a - b);
@@ -118,10 +101,6 @@ function benchSync(fn, { warmup = 20, iterations = 150 } = {}) {
   return computeStats(samplesNs, wallNs);
 }
 
-// ---------------------------------------------------------------------------
-// 1. Offline DOG Build, Inference & Policy Translation Latency
-// ---------------------------------------------------------------------------
-
 function buildSyntheticChainMongoose(depth) {
   const mongoose = new Mongoose();
   const { Schema } = mongoose;
@@ -166,7 +145,6 @@ function buildSyntheticDagMongoose(numCollections) {
 function runOfflineBenchmarks() {
   const results = {};
 
-  // Real blog schema (User, Article, Comment)
   const blogMongoose = new Mongoose();
   const { Schema } = blogMongoose;
   blogMongoose.model('User', new Schema({ username: String }));
@@ -190,7 +168,6 @@ function runOfflineBenchmarks() {
     })
   };
 
-  // Extended 6-model schema
   const { mongoose: extMongoose } = buildEvaluationDOG();
   results.extended6Models = {
     buildGraph: benchSync(() => new DOGBuilder(extMongoose).build()),
@@ -203,7 +180,6 @@ function runOfflineBenchmarks() {
     })
   };
 
-  // Scaling by chain depth
   results.chainDepthScaling = {};
   for (const depth of [2, 4, 8, 16]) {
     const m = buildSyntheticChainMongoose(depth);
@@ -216,7 +192,6 @@ function runOfflineBenchmarks() {
     }, { warmup: 10, iterations: 80 });
   }
 
-  // Scaling by DAG size
   results.dagSizeScaling = {};
   for (const count of [10, 25, 50]) {
     const m = buildSyntheticDagMongoose(count);
@@ -231,10 +206,6 @@ function runOfflineBenchmarks() {
 
   return results;
 }
-
-// ---------------------------------------------------------------------------
-// 2. End-to-End Express HTTP Benchmark across 5 Systems
-// ---------------------------------------------------------------------------
 
 const BENCH_USER_COUNT = 1000;
 
@@ -252,7 +223,6 @@ function createBenchmarkPolicyData(numBenchUsers = BENCH_USER_COUNT) {
 
 function seedBenchmarkCorpus(numBenchUsers = BENCH_USER_COUNT) {
   const store = seedEvaluationStore();
-  // Dedicated benchmark article + 20 valid comments owned by Alice (both directly & transitively)
   store.insertSync('Article', {
     _id: 'art-bench-alice',
     slug: 'art-bench-alice',
@@ -274,8 +244,6 @@ function seedBenchmarkCorpus(numBenchUsers = BENCH_USER_COUNT) {
     comment: 'bench-cmt-0'
   });
 
-  // Scale synthetic userbase to 1,000 additional users (16,000 extra docs:
-  // 1,000 Users + 5,000 Articles + 10,000 Comments + 1,000 Reactions = 17,000 docs)
   for (let u = 0; u < numBenchUsers; u++) {
     const uid = `u-bench-${u}`;
     store.insertSync('User', {
@@ -309,7 +277,7 @@ function seedBenchmarkCorpus(numBenchUsers = BENCH_USER_COUNT) {
     });
   }
 
-  // Build matching K9dbFacsimile populated with valid (non-dangling) records
+  // K9db rejects dangling FKs on insert.
   const k9db = new K9dbFacsimile({ subjectModel: 'User' });
   const { graph, descriptorsByModel } = buildEvaluationDOG();
   k9db.registerFromDOG(graph);
@@ -338,7 +306,6 @@ function createExpressAppForMode(mode, { store, k9db, descriptorsByModel, policy
   app.use(express.json());
   const requestAls = new AsyncLocalStorage();
 
-  // Shared JWT authentication across all 5 systems for apples-to-apples comparison
   app.use((req, res, next) => {
     const token = /^Bearer (\S+)$/i.exec(req.get('authorization') || '')?.[1];
     try {
@@ -354,8 +321,7 @@ function createExpressAppForMode(mode, { store, k9db, descriptorsByModel, policy
   const tableMap = { Article: 'articles', Comment: 'comments', Reaction: 'reactions' };
   const recordPolicy = (mode === 'dog_rulekeeper') ? createRecordPolicy(policyManager) : null;
 
-  // Manual RuleKeeper uses 1-hop `personal_data_tables` (with `comments.column = 'author'`
-  // as in original RuleKeeper's Comment.js), and requires custom manual lookups for 3-hop Reaction.
+  // Match original RuleKeeper's 1-hop Comment.author config.
   let manualPolicyManager = policyManager;
   if (mode === 'manual_rulekeeper') {
     const manualData = createBenchmarkPolicyData();
@@ -392,8 +358,6 @@ function createExpressAppForMode(mode, { store, k9db, descriptorsByModel, policy
     }
     if (mode === 'manual_rulekeeper') {
       if (collection === 'Reaction') {
-        // Original RuleKeeper cannot express 3-hop ownership in personal_data_tables;
-        // a developer must manually resolve parent references before calling data_transfer.
         if (!manualPolicyManager.evaluateAccessControl(req.principal, operation)) return { status: 403 };
         const cmt = await store.findById('Comment', doc.comment);
         const art = cmt ? await store.findById('Article', cmt.article) : null;
@@ -427,7 +391,6 @@ function createExpressAppForMode(mode, { store, k9db, descriptorsByModel, policy
       return ok ? { status: 200, doc } : { status: 403 };
     }
     if (mode === 'k9db_native') {
-      // K9db shard read already restricted to req.userId shard
       return { status: 200, doc };
     }
     if (mode === 'k9db_plus_rulekeeper') {
@@ -446,7 +409,6 @@ function createExpressAppForMode(mode, { store, k9db, descriptorsByModel, policy
     throw new Error(`Unknown mode ${mode}`);
   }
 
-  // Point reads: 1-hop Article, 2-hop Comment, 3-hop Reaction
   for (const [routePath, collection, op] of [
     ['/articles/:id', 'Article', 'GET /articles/:id'],
     ['/comments/:id', 'Comment', 'GET /comments/:id'],
@@ -465,7 +427,6 @@ function createExpressAppForMode(mode, { store, k9db, descriptorsByModel, policy
     }));
   }
 
-  // List 20 comments on Alice's benchmark article
   app.get('/comments', wrap('GET /comments/:id', async (req, res) => {
     const filter = { article: 'art-bench-alice' };
     if (mode === 'k9db_native' || mode === 'k9db_plus_rulekeeper') {
@@ -494,7 +455,6 @@ function createExpressAppForMode(mode, { store, k9db, descriptorsByModel, policy
       return verdict.allowed ? res.json({ count: rows.length }) : res.sendStatus(403);
     }
 
-    // DOG + RuleKeeper evaluates every returned record via OwnerResolver
     const ctx = requestAls.getStore();
     const auth = recordPolicy.authorizeOperation(ctx, { collection: { name: 'comments' } }, { mongooseCollection: { name: 'comments' } });
     if (!auth) return res.sendStatus(403);
@@ -508,7 +468,6 @@ function createExpressAppForMode(mode, { store, k9db, descriptorsByModel, policy
     return res.json({ count: rows.length });
   }));
 
-  // Write: Create comment (2-hop ownership check)
   let writeSeq = 0;
   app.post('/comments', wrap('POST /comments', async (req, res) => {
     const newDoc = {
@@ -536,7 +495,6 @@ function createExpressAppForMode(mode, { store, k9db, descriptorsByModel, policy
       const auth = recordPolicy.authorizeOperation(ctx, { collection: { name: 'comments' } }, { mongooseCollection: { name: 'comments' } });
       if (!auth) return res.sendStatus(403);
       const descs = descriptorsByModel.get('Comment');
-      // Pre-write check + insert + post-write verify (mirrors RuleKeeperWriteService)
       const preOk = await recordPolicy.authorizeRecord({
         authorization: auth, model: 'Comment', document: newDoc, descriptors: descs, findById, toEntityId
       });
@@ -570,7 +528,6 @@ function createExpressAppForMode(mode, { store, k9db, descriptorsByModel, policy
     return res.sendStatus(500);
   }));
 
-  // Write: Update comment (2-hop ownership check)
   app.put('/comments/:id', wrap('PUT /comments/:id', async (req, res) => {
     if (mode === 'baseline_mern') {
       const updated = await store.updateById('Comment', req.params.id, { body: req.body.body });
@@ -765,7 +722,6 @@ async function runHttpBenchmarks() {
     }
   }
 
-  // Compute relative ratios vs Baseline MERN and vs K9db Facsimile
   const comparisons = {};
   for (const w of workloads) {
     const base = byMode.baseline_mern[w.name];
@@ -792,10 +748,6 @@ async function runHttpBenchmarks() {
 
   return { corpusStats, byMode, comparisons };
 }
-
-// ---------------------------------------------------------------------------
-// 2b. Pure In-Process Enforcement Micro-Benchmark (zero TCP/JWT noise, µs)
-// ---------------------------------------------------------------------------
 
 async function runInProcessBenchmarks() {
   const policyManager = new LocalPolicyManager(createBenchmarkPolicyData());
@@ -900,14 +852,9 @@ async function runInProcessBenchmarks() {
   return results;
 }
 
-// ---------------------------------------------------------------------------
-// 3. Micro-benchmarks: Hop Depth Scaling, List Size Scaling, and GDPR SARs
-// ---------------------------------------------------------------------------
-
 async function runScalingMicroBenchmarks() {
   const policyManager = createConfiguredPolicyManager();
 
-  // A. Hop Depth 1..5: DOG resolveOwners vs K9db O(1) shard getById
   const hopScaling = {};
   for (const depth of [1, 2, 3, 4, 5]) {
     const store = new AsyncDocumentStore();
@@ -961,7 +908,6 @@ async function runScalingMicroBenchmarks() {
     };
   }
 
-  // B. List Size Scaling (N = 1, 10, 25, 50, 100 comments on Alice's articles)
   const listScaling = {};
   const { graph, descriptorsByModel } = buildEvaluationDOG();
   const commentDescs = descriptorsByModel.get('Comment');
@@ -1018,7 +964,6 @@ async function runScalingMicroBenchmarks() {
     };
   }
 
-  // C. GDPR SAR (ACCESS + FORGET) for a data subject in a 1000-user database
   const sarBaseStore = new AsyncDocumentStore();
   const sarBaseK9 = new K9dbFacsimile({ subjectModel: 'User' });
   sarBaseK9.registerFromDOG(graph);
@@ -1045,7 +990,6 @@ async function runScalingMicroBenchmarks() {
 
   const sarPolicies = new PolicyTranslator(graph).generateSARPolicies();
 
-  // DOG SAR GET (scan unsharded collections by following DOG edges)
   const sarGetDog = await benchAsync(async () => {
     const targetUser = 'u-42';
     const arts = await sarBaseStore.find('Article', { author: targetUser });
@@ -1058,7 +1002,7 @@ async function runScalingMicroBenchmarks() {
     return sarBaseK9.gdprGet('u-42');
   }, { warmup: 10, iterations: 100 });
 
-  // GDPR FORGET on pre-cloned instances (clone overhead excluded from timing)
+  // Pre-clone stores so clone overhead is excluded from timing.
   const forgetIterations = 30;
   const forgetWarmup = 5;
   const dogForgetClones = Array.from({ length: forgetWarmup + forgetIterations }, () => sarBaseStore.clone());
@@ -1095,10 +1039,6 @@ async function runScalingMicroBenchmarks() {
     }
   };
 }
-
-// ---------------------------------------------------------------------------
-// Runner & Pretty Printer
-// ---------------------------------------------------------------------------
 
 async function runAllBenchmarks() {
   console.log('Running Offline DOG Build & Policy Translation Benchmarks...');

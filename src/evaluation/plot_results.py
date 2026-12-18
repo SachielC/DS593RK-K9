@@ -1,11 +1,3 @@
-"""
-plot_results.py
-Generate simple, clean matplotlib figures from benchmark_results.json and
-correctness_results.json.
-
-Usage:
-    python src/evaluation/plot_results.py
-"""
 
 import json
 from pathlib import Path
@@ -94,7 +86,6 @@ def plot_scaling_comparison():
     fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(11, 4.0), dpi=180)
     rtt = 0.5
 
-    # Panel A: Hop depth scaling (1..5 hops)
     hops = [1, 2, 3, 4, 5]
     hop_data = bench["scaling"]["hopScaling"]
     dog_hop = [hop_data[f"hops_{h}"]["dogResolveMeanMs"] + hop_data[f"hops_{h}"]["dogDbLookups"] * rtt for h in hops]
@@ -109,7 +100,6 @@ def plot_scaling_comparison():
     ax1.set_ylim(0, max(dog_hop) * 1.18)
     ax1.legend(frameon=False, fontsize=8.5, loc="upper left")
 
-    # Panel B: List size scaling (1..100 records)
     counts = [1, 10, 25, 50, 100]
     list_data = bench["scaling"]["listScaling"]
     dog_list = [list_data[f"records_{n}"]["dogListMeanMs"] + list_data[f"records_{n}"]["dogDbLookups"] * rtt for n in counts]
@@ -132,7 +122,6 @@ def plot_scaling_comparison():
 def plot_correctness_and_sar():
     fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(11, 4.0), dpi=180)
 
-    # Panel A: Correctness summary
     cats = [
         ("Overall (42)", corr["agreementRate"] * 100, corr["naiveManualComparison"]["agreementRate"] * 100),
         ("2-Hop (8)", 100.0, corr["naiveManualComparison"]["byCategory"]["transitive_2hop"]["agree"] / 8 * 100),
@@ -163,7 +152,6 @@ def plot_correctness_and_sar():
     ax1.set_ylim(0, 130)
     ax1.legend(frameon=False, fontsize=8.5, loc="upper right", ncol=2)
 
-    # Panel B: GDPR SAR Latency (200 users, 4,200 docs)
     sar = bench["scaling"]["gdprSar"]
     sar_labels = ["SAR GET\n(Export)", "SAR FORGET\n(Cascade Delete)"]
     x2 = np.arange(len(sar_labels))

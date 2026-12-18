@@ -12,15 +12,10 @@ module.exports = function createArticleModel(mongoose, readPlugin) {
     body: String,
     favoritesCount: { type: Number, default: 0 },
     tagList: [String],
-
-    //////////////////////////// DORK ALLOWS THIS TO BE 2 annotateOwnerships 
-    //////////////////////////// 
     author: annotateOwnership(
       { type: Schema.Types.ObjectId, ref: 'User' },
       { type: 'OWNED_BY', dataSubject: 'User' }
     )
-    /////////////////////////////////////// SINCE IT UNDERSTANDS MULTI-HOP OWNERSHIP
-    //////////////////////////////////////
   }, { timestamps: true });
 
   schema.pre('validate', function setSlug() {

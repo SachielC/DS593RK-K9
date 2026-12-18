@@ -1,19 +1,5 @@
 'use strict';
 
-/**
- * manual-baseline.js
- * Ground-truth Manual RuleKeeper baseline and hooks simulator.
- *
- * Represents two manual baselines against which DOG+RuleKeeper is compared:
- *   1. Intended Manual Ground-Truth Policy: hand-written ownership + GDPR
- *      authorization specification covering direct, transitive (2-hop, 3-hop),
- *      shared ownership, accessorship, consent, purpose limitation, and data
- *      minimization.
- *   2. Naive Manual RuleKeeper (personal_data_tables 1-hop column check):
- *      mirrors rulekeeper/RuleKeeper Middleware/hooks/data_ownership.js where
- *      each table declares only a single direct column in `personal_data_tables`.
- */
-
 const crypto = require('node:crypto');
 const { createRecordPolicy } = require('../integration/RuleKeeperRecordPolicy');
 
@@ -30,10 +16,6 @@ function collectFlatKeys(value, prefix = '', out = new Set()) {
   return [...out];
 }
 
-/**
- * Create a Manual RuleKeeper 1-hop hook evaluator (mirrors RuleKeeper Middleware's
- * access_control -> data_ownership -> data_transfer hooks with an in-memory TTL cache).
- */
 function createManualRuleKeeperMiddleware({ policyManager, store, cacheTtlMs = 20000 }) {
   const cache = new Map();
 
@@ -73,7 +55,6 @@ function createManualRuleKeeperMiddleware({ policyManager, store, cacheTtlMs = 2
       return { allowed: false, reason: 'unauthorized_gdpr_role' };
     }
 
-    // Mirrors data_ownership.js: check cache by SHA1(JSON(filter)), else query column
     const cacheKey = crypto.createHash('sha1')
       .update(`${table}:${JSON.stringify(filter)}`)
       .digest('base64');
@@ -92,7 +73,6 @@ function createManualRuleKeeperMiddleware({ policyManager, store, cacheTtlMs = 2
       cacheSet(cacheKey, subjectIds);
     }
 
-    // Map user IDs to RuleKeeper entities
     const entities = [];
     for (const id of subjectIds) {
       const user = await store.findById('User', id);
@@ -127,15 +107,6 @@ function createManualRuleKeeperMiddleware({ policyManager, store, cacheTtlMs = 2
   return { evaluateQuery, clearCache: () => cache.clear() };
 }
 
-/**
- * Hand-written Ground Truth Manual Policy Evaluator.
- * Explicitly encodes the intended GDPR ownership semantics across all models:
- *   - Article      -> author (User) [OWNED_BY]
- *   - Comment      -> article -> author (User) [OWNED_BY]
- *   - Reaction     -> comment -> article -> author (User) [OWNED_BY]
- *   - SharedDraft  -> authors[] (User) [SHARED_AMONG]
- *   - Annotation   -> author (User) [OWNED_BY] + readers[] (User) [ACCESSED_BY]
- */
 function createGroundTruthManualEvaluator({ policyManager, store }) {
   const tableMap = {
     Article: 'articles',
@@ -185,11 +156,10 @@ function createGroundTruthManualEvaluator({ policyManager, store }) {
     }
 
     if (collection === 'Annotation') {
-      // Must have at least one OWNED_BY owner; ACCESSED_BY readers do not grant write/transfer ownership
       if (!doc.author) return null;
       const owner = await store.findById('User', doc.author);
       if (!owner) return null;
-      // Validate readers references if present so dangling references fail closed
+      // Fail closed on dangling reader references.
       if (Array.isArray(doc.readers)) {
         for (const r of doc.readers) {
           if (r == null) return null;
@@ -237,7 +207,6 @@ function createGroundTruthManualEvaluator({ policyManager, store }) {
       );
       if (ok !== true) return false;
 
-      // For ownership transfer / proposed document check (if tc.proposedDocument is provided)
       if (tc.proposedDocument) {
         const proposedOwners = await resolveIntendedOwners(collection, tc.proposedDocument);
         if (!proposedOwners || proposedOwners.length === 0) return false;
@@ -253,10 +222,6 @@ function createGroundTruthManualEvaluator({ policyManager, store }) {
   };
 }
 
-/**
- * Create a DOG + RuleKeeper evaluator backed by the real DOGBuilder, inferOwners,
- * descriptorsFromLocalDOG, OwnerResolver, and RuleKeeperRecordPolicy.
- */
 function createDOGEvaluator({ policyManager, store, descriptorsByModel }) {
   const { authorizeOperation, authorizeRecord } = createRecordPolicy(policyManager);
   const tableMap = {

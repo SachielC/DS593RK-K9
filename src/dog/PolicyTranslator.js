@@ -1,31 +1,10 @@
-/**
- * PolicyTranslator.js
- * Translates DOG ownership edges into Rego policy rules that can be
- * loaded by RuleKeeper Manager's PolicyManager and compiled to WASM.
- *
- * Key integration point between K9db's DOG abstraction and RuleKeeper's
- * OPA-based policy enforcement.
- *
- * Output Rego rules are appended to:
- *   rulekeeper/RuleKeeper Manager/policies/access_control.rego
- */
-
 const { inferOwners } = require('./OwnershipInference');
 
 class PolicyTranslator {
-  /**
-   * @param {import('./Graph').Graph} dog
-   */
   constructor(dog) {
     this.dog = dog;
   }
 
-  /**
-   * Generate Rego allow rules for access_control.rego.
-   * A principal can access a collection if they are an inferred owner.
-   *
-   * @returns {string} Rego source to append to access_control.rego
-   */
   generateAccessControlRego() {
     const lines = [
       '# ===== DOG-derived access control rules (auto-generated) =====',
@@ -49,7 +28,6 @@ class PolicyTranslator {
         lines.push('');
       }
 
-      // Umbrella allow rule (injected into RuleKeeper's allow evaluation)
       lines.push(`allow {`);
       lines.push(`  input.operation.collection == "${collection}"`);
       lines.push(`  dog_allow_${collection.toLowerCase()}[input.principal]`);
@@ -60,13 +38,6 @@ class PolicyTranslator {
     return lines.join('\n');
   }
 
-  /**
-   * Generate SAR (Subject Access Request) policies from the DOG.
-   * Maps OWNED_BY + onDelete=CASCADE → delete, ANONYMIZE → nullify.
-   *
-   * Returns a JSON object consumable by our SAR handler.
-   * @returns {Object} sarPolicies
-   */
   generateSARPolicies() {
     const policies = {};
 
@@ -84,7 +55,6 @@ class PolicyTranslator {
           } else if (edge.onDelete === 'ANONYMIZE') {
             policies[collection].onForget.push({ action: 'nullify', field: edge.field, subject: edge.to });
           }
-          // For SAR access: include this collection when subject requests their data
           policies[collection].onAccess.push({ field: edge.field, subject: edge.to });
         }
       }

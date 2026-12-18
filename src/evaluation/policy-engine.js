@@ -1,19 +1,6 @@
 'use strict';
 
-/**
- * policy-engine.js
- * Deterministic local PolicyManager matching RuleKeeper's Rego/WASM semantics
- * (rulekeeper/RuleKeeper Manager/policies/rego/**) and PolicyManager.js API.
- *
- * Allows correctness evaluation and latency benchmarks to run identically
- * without requiring an external OPA binary or MongoDB daemon, while matching
- * the exact evaluation contract of RuleKeeper's PolicyManager.
- */
-
 class LocalPolicyManager {
-  /**
-   * @param {Object} policyData - RuleKeeper data.json structure
-   */
   constructor(policyData) {
     this.data = policyData;
     this._rebuildIndexes();
@@ -110,7 +97,6 @@ class LocalPolicyManager {
       }
     }
 
-    // RuleKeeper rulekeeper.rego: allow if count(getPersonalData) == 0
     if (personalData.size === 0) return true;
 
     const opName = this._operationByEndpoint.get(operationEndpoint);
@@ -118,20 +104,17 @@ class LocalPolicyManager {
     const purpose = this._purposeByOperation.get(opName);
     if (!purpose) return false;
 
-    // 1. Data minimization
     const minimalData = this._maxDataByPurpose.get(purpose);
     if (!minimalData) return false;
     for (const item of personalData) {
       if (!minimalData.has(item)) return false;
     }
 
-    // 2. Purpose limitation
     for (const item of personalData) {
       const allowedPurposes = this._purposesByData.get(item);
       if (!allowedPurposes || !allowedPurposes.has(purpose)) return false;
     }
 
-    // 3. Lawfulness of processing
     const base = this._lawfulnessByPurpose.get(purpose);
     const requiresConsent = base === 'consent' || base === 'contract';
     if (!requiresConsent) return true;

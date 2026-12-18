@@ -7,13 +7,10 @@ module.exports = function createCommentModel(mongoose, readPlugin) {
   const schema = new Schema({
     body: { type: String, required: true },
     author: { type: Schema.Types.ObjectId, ref: 'User' },
-    //////////////////////////// DORK ALLOWS THIS TO BE 2 annotateOwnerships 
-    //////////////////////////// 
     article: annotateOwnership(
       { type: Schema.Types.ObjectId, ref: 'Article', index: true },
       { type: 'OWNED_BY', dataSubject: 'Article' }
-    )//////////////////////////// SINCE IT INFERS MULTI-HOP OWNERSHIP
-    ////////////////////////////
+    )
   }, { timestamps: true });
 
   schema.methods.toJSONFor = function toJSONFor(user) {

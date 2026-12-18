@@ -1,38 +1,10 @@
-/**
- * correctness.js
- * Evaluation harness for correctness measurement:
- * compares DOG-derived policy decisions against manually-written RuleKeeper policies.
- *
- * Metrics:
- *   - Agreement rate: fraction of test cases where both give the same decision
- *   - False allows:   DOG says ALLOW, manual says DENY
- *   - False denies:   DOG says DENY,  manual says ALLOW
- *
- * Run with: node src/evaluation/correctness.js
- */
-
 const fs = require('fs');
 const path = require('path');
 
-/** @typedef {{ principal: string, collection: string, operation: string, expected?: boolean }} TestCase */
-
-/**
- * Load test cases from a JSON file.
- * Format: array of { principal, collection, operation, ... }
- * @param {string} filePath
- * @returns {TestCase[]}
- */
 function loadTestCases(filePath) {
   return JSON.parse(fs.readFileSync(filePath, 'utf8'));
 }
 
-/**
- * Run correctness evaluation (supports both synchronous and async evaluators).
- * @param {TestCase[]} testCases
- * @param {Function}   manualEval - (principal, collection, op, tc) => boolean | Promise<boolean>
- * @param {Function}   dogEval    - (principal, collection, op, tc) => boolean | Promise<boolean>
- * @returns {Promise<{ total: number, agree: number, agreementRate: number, falseAllows: number, falseDenies: number, byCategory: Object, mismatches: Array }>}
- */
 async function evaluate(testCases, manualEval, dogEval) {
   let agree = 0;
   let falseAllows = 0;
@@ -90,9 +62,6 @@ async function evaluate(testCases, manualEval, dogEval) {
   };
 }
 
-/**
- * Print a summary table to stdout and save correctness_results.json.
- */
 function printResults(results) {
   console.log('\n=== Correctness Evaluation Results ===');
   console.log(`Total test cases      : ${results.total}`);
@@ -124,9 +93,6 @@ function printResults(results) {
   console.log(`\nResults written to ${resultsPath}`);
 }
 
-/**
- * Run the full correctness comparison against test_cases.json.
- */
 async function runCorrectnessSuite() {
   const {
     buildEvaluationDOG,
@@ -148,7 +114,6 @@ async function runCorrectnessSuite() {
   const manualGroundTruth = createGroundTruthManualEvaluator({ policyManager, store });
   const dogEvaluator = createDOGEvaluator({ policyManager, store, descriptorsByModel });
 
-  // Also evaluate naive 1-hop RuleKeeper (`personal_data_tables`) to quantify its transitive gap
   const naiveMiddleware = createManualRuleKeeperMiddleware({ policyManager, store });
   const tableMap = {
     Article: 'articles',
@@ -168,7 +133,7 @@ async function runCorrectnessSuite() {
           : [];
     if (docs.length === 0 || docs.some(d => !d)) return false;
     const filter = tc.recordId ? { _id: tc.recordId } : { _id: { $in: docs.map(d => d._id) } };
-    // Ensure ad-hoc document is visible in naive query if not already stored
+    // Ad-hoc test case documents must exist in the store for filter queries.
     for (const d of docs) {
       if (!(await store.findById(collection, d._id))) {
         store.insertSync(collection, d);

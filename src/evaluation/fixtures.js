@@ -1,12 +1,5 @@
 'use strict';
 
-/**
- * fixtures.js
- * Shared Mongoose schema definitions (using SchemaAnnotation.annotateOwnership),
- * DOG graph/descriptors builder, RuleKeeper policy data, and configurable
- * async document store for correctness evaluation and latency benchmarks.
- */
-
 const { Mongoose } = require('mongoose');
 const { annotateOwnership, OwnershipType, OnDeleteBehavior } = require('../dog/SchemaAnnotation');
 const { DOGBuilder } = require('../dog/DOGBuilder');
@@ -21,10 +14,6 @@ function waitUs(us) {
 }
 
 class AsyncDocumentStore {
-  /**
-   * @param {Object} [options]
-   * @param {number} [options.ioDelayUs=0] - Simulated per-query I/O latency in microseconds
-   */
   constructor({ ioDelayUs = 0 } = {}) {
     this.ioDelayUs = ioDelayUs;
     this.collections = new Map();
@@ -129,10 +118,6 @@ function matchesFilter(doc, filter) {
   return true;
 }
 
-/**
- * Compile the annotated Mongoose models (Blog + Reaction + SharedDraft + Annotation)
- * and build the DOG graph and descriptors map.
- */
 function buildEvaluationDOG() {
   const mongoose = new Mongoose();
   const { Schema } = mongoose;
@@ -309,21 +294,17 @@ function createEvaluationPolicyData() {
 function seedEvaluationStore({ ioDelayUs = 0 } = {}) {
   const store = new AsyncDocumentStore({ ioDelayUs });
 
-  // Users (Data Subjects)
   store.insertSync('User', { _id: 'u-alice', username: 'alice', rulekeeperEntity: 'entity-alice' });
   store.insertSync('User', { _id: 'u-bob', username: 'bob', rulekeeperEntity: 'entity-bob' });
   store.insertSync('User', { _id: 'u-carol', username: 'carol', rulekeeperEntity: 'entity-carol' });
 
-  // Articles (1-hop -> User)
   store.insertSync('Article', { _id: 'art-alice-1', slug: 'alice-1', title: 'Alice 1', body: 'hello', author: 'u-alice' });
   store.insertSync('Article', { _id: 'art-bob-1', slug: 'bob-1', title: 'Bob 1', body: 'bob post', author: 'u-bob' });
   store.insertSync('Article', { _id: 'art-carol-1', slug: 'carol-1', title: 'Carol 1', body: 'carol post', author: 'u-carol' });
   store.insertSync('Article', { _id: 'art-alice-secret', slug: 'alice-sec', title: 'Secret', body: 'hello', secretNote: 'top-secret', author: 'u-alice' });
   store.insertSync('Article', { _id: 'art-dangling', slug: 'dangling', title: 'Orphan', body: 'orphan', author: 'u-missing' });
 
-  // Comments (2-hop -> Article -> User)
-  // Notice cmt-bob-on-alice is authored by Bob, on Alice's article:
-  // DOG & intended blog policy say Alice (article owner) owns it, NOT Bob!
+  // cmt-bob-on-alice is owned by Alice via Article, not its author Bob.
   store.insertSync('Comment', { _id: 'cmt-alice-1', body: 'nice', author: 'u-alice', article: 'art-alice-1' });
   store.insertSync('Comment', { _id: 'cmt-bob-on-alice', body: 'bob reply', author: 'u-bob', article: 'art-alice-1' });
   store.insertSync('Comment', { _id: 'cmt-bob-1', body: 'bob cmt', author: 'u-bob', article: 'art-bob-1' });
@@ -331,17 +312,14 @@ function seedEvaluationStore({ ioDelayUs = 0 } = {}) {
   store.insertSync('Comment', { _id: 'cmt-dangling', body: 'broken', author: 'u-alice', article: 'art-missing' });
   store.insertSync('Comment', { _id: 'cmt-null-ref', body: 'legacy', author: 'u-alice', article: null });
 
-  // Reactions (3-hop -> Comment -> Article -> User)
   store.insertSync('Reaction', { _id: 'rxn-alice-1', emoji: '+1', comment: 'cmt-bob-on-alice' });
   store.insertSync('Reaction', { _id: 'rxn-bob-1', emoji: 'heart', comment: 'cmt-bob-1' });
   store.insertSync('Reaction', { _id: 'rxn-dangling', emoji: '?', comment: 'cmt-dangling' });
 
-  // SharedDraft (SHARED_AMONG multiple Users)
   store.insertSync('SharedDraft', { _id: 'draft-ac', title: 'Joint AC', body: 'shared ac', authors: ['u-alice', 'u-carol'] });
   store.insertSync('SharedDraft', { _id: 'draft-ab', title: 'Joint AB', body: 'shared ab', authors: ['u-alice', 'u-bob'] });
   store.insertSync('SharedDraft', { _id: 'draft-empty', title: 'Empty', body: 'none', authors: [] });
 
-  // Annotation (OWNED_BY author + ACCESSED_BY readers)
   store.insertSync('Annotation', { _id: 'ann-alice-bob-reads', body: 'note', author: 'u-alice', readers: ['u-bob'] });
   store.insertSync('Annotation', { _id: 'ann-alice-broken-reader', body: 'note', author: 'u-alice', readers: ['u-missing'] });
 

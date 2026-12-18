@@ -1,16 +1,5 @@
 'use strict';
 
-/**
- * developer-effort.js
- * Quantitative Developer Effort analysis comparing:
- *   1. Baseline MERN (no privacy enforcement)
- *   2. Manual RuleKeeper (hand-authored data.json + manual 1-hop hooks/workarounds)
- *   3. DOG + RuleKeeper (annotateOwnership() + automated DOG inference & translation)
- *   4. K9db (SQL DDL annotations + compliance transactions + MySQL migration)
- *
- * Counts actual annotation lines and policy artifacts from the repository.
- */
-
 const fs = require('node:fs');
 const path = require('node:path');
 
@@ -45,7 +34,6 @@ function measureDeveloperEffort() {
   const origModelLines = origBlogFiles.map(countNonEmptyLines);
   const annotationSites = dogBlogFiles.reduce((acc, f) => acc + countAnnotationCalls(f), 0);
 
-  // Measure lines of generated policy/SAR output from PolicyTranslator on the blog schema
   const { buildEvaluationDOG, createEvaluationPolicyData } = require('./fixtures');
   const { PolicyTranslator } = require('../dog/PolicyTranslator');
   const { graph } = buildEvaluationDOG();
